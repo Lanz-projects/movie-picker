@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -21,6 +22,12 @@ public class MovieDto implements Serializable {
     private String title;
     private String overview;
     private String posterPath;
+    private String backdropPath;
     private Integer releaseYear;
+    private String releaseDate;
     private Double voteAverage;
+    private Integer voteCount;
+    private Double popularity;
+    private String originalLanguage;
+    private List<String> genres;
 }
