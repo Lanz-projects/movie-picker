@@ -61,4 +61,14 @@ describe("QRCodeModal Component", () => {
 
     expect(writeSpy).toHaveBeenCalledWith(expect.stringContaining("/?join=MVE892"));
   });
+
+  it("announces when copying the invite link fails", async () => {
+    const user = userEvent.setup({ delay: null });
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("Denied"));
+    render(<QRCodeModal isOpen={true} roomCode="MVE892" onClose={vi.fn()} />);
+
+    await user.click(screen.getByRole("button", { name: /copy invite link from qr modal/i }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(/could not copy the invite link/i);
+  });
 });

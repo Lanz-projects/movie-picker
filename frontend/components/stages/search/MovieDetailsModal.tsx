@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { createPortal } from "react-dom";
 import {
   X,
@@ -197,11 +198,14 @@ export const MovieDetailsModal = React.memo(function MovieDetailsModal({
             <div className="flex gap-4 sm:gap-5 mb-4 items-end">
               <div className="relative aspect-[2/3] w-24 sm:w-32 flex-shrink-0 overflow-hidden rounded-2xl border-2 border-border-highlight bg-bg-surface shadow-2xl z-10">
                 {posterUrl ? (
-                  <img
+                  <Image
                     src={posterUrl}
                     alt={title}
                     onError={() => setImageError(true)}
-                    className="h-full w-full object-cover"
+                    fill
+                    sizes="(max-width: 640px) 96px, 128px"
+                    className="object-cover"
+                    unoptimized
                   />
                 ) : (
                   <div className="flex h-full w-full flex-col items-center justify-center p-2 text-center text-text-muted bg-bg-surface">

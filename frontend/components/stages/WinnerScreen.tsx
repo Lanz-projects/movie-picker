@@ -21,6 +21,7 @@ export function WinnerScreen({ className }: WinnerScreenProps = {}) {
     results,
     isHost,
     isLoading,
+    error,
     playAgain,
     resetToLobby,
   } = useSession();
@@ -64,6 +65,7 @@ export function WinnerScreen({ className }: WinnerScreenProps = {}) {
       )}
 
       <div className="space-y-6 sm:space-y-8 w-full max-w-2xl mx-auto">
+        {error && <p role="alert" className="text-center text-sm text-red-300">{error}</p>}
         {winner ? (
           <WinnerCard
             winner={winner}

@@ -14,7 +14,6 @@ import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
@@ -122,16 +121,18 @@ public class GeminiClientImpl implements GeminiClient {
 
             return parseStructuredResponse(rawJson);
         } catch (RestClientResponseException ex) {
-            log.error("Gemini API HTTP error (status={}): {}", ex.getStatusCode(), ex.getResponseBodyAsString());
+            log.warn("Gemini recommendation request failed (status={})", ex.getStatusCode());
             throw new RuntimeException("Gemini API Error: " + ex.getStatusCode() + " " + ex.getStatusText(), ex);
         } catch (Exception ex) {
-            log.error("Failed to generate AI recommendations from Gemini", ex);
-            throw new RuntimeException("Failed to generate AI recommendations: " + ex.getMessage(), ex);
+            log.error("Failed to generate AI recommendations from Gemini (cause={})",
+                    ex.getClass().getSimpleName());
+            throw new RuntimeException("Failed to generate AI recommendations", ex);
         }
     }
 
     public AiRawGeminiResult generateRecommendationsFallback(String prompt, List<AiChatMessage> history, Set<String> excludedTitles, int limit, Throwable ex) {
-        log.warn("Gemini API circuit breaker/retry fallback triggered for prompt='{}'. Reason: {}", prompt, ex != null ? ex.getMessage() : "Unknown");
+        log.warn("Gemini recommendation fallback triggered (cause={})",
+                ex != null ? ex.getClass().getSimpleName() : "unknown");
         return AiRawGeminiResult.builder()
                 .replyMessage("The AI Concierge is momentarily unavailable. Please explore our trending movies or try again in a moment.")
                 .suggestions(Collections.emptyList())
@@ -171,16 +172,17 @@ public class GeminiClientImpl implements GeminiClient {
                     .path("text")
                     .asText("No response from Gemini");
         } catch (RestClientResponseException ex) {
-            log.error("Gemini API ping error (status={}): {}", ex.getStatusCode(), ex.getResponseBodyAsString());
-            throw new RuntimeException("Gemini API Error: " + ex.getStatusCode() + ": " + ex.getResponseBodyAsString(), ex);
+            log.warn("Gemini ping failed (status={})", ex.getStatusCode());
+            throw new RuntimeException("Gemini API Error: " + ex.getStatusCode(), ex);
         } catch (Exception ex) {
-            log.error("Failed to ping Gemini API", ex);
-            throw new RuntimeException("Failed to ping Gemini API: " + ex.getMessage(), ex);
+            log.error("Failed to ping Gemini API (cause={})", ex.getClass().getSimpleName());
+            throw new RuntimeException("Failed to ping Gemini API", ex);
         }
     }
 
     public String testPingFallback(String prompt, Throwable ex) {
-        log.warn("Gemini API ping fallback triggered. Reason: {}", ex != null ? ex.getMessage() : "Unknown");
+        log.warn("Gemini ping fallback triggered (cause={})",
+                ex != null ? ex.getClass().getSimpleName() : "unknown");
         return "Gemini API is temporarily unavailable (fallback active).";
     }
 
@@ -313,7 +315,8 @@ public class GeminiClientImpl implements GeminiClient {
                     .suggestions(suggestions)
                     .build();
         } catch (Exception ex) {
-            log.error("Failed to parse Gemini structured JSON response: {}", rawJson, ex);
+            log.error("Failed to parse Gemini structured JSON response (cause={})",
+                    ex.getClass().getSimpleName());
             throw new RuntimeException("Failed to parse Gemini structured response", ex);
         }
     }

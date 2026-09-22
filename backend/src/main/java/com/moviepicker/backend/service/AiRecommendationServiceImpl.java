@@ -82,7 +82,7 @@ public class AiRecommendationServiceImpl implements AiRecommendationService {
     @Override
     @Transactional(readOnly = true)
     public AiRecommendationResponse getRecommendations(String roomCode, AiRecommendationRequest request) {
-        log.info("Generating AI recommendations for roomCode='{}', prompt='{}'", roomCode, request != null ? request.getPrompt() : null);
+        log.info("Generating AI recommendations for roomCode='{}'", roomCode);
 
         Set<String> excludedTitles = new HashSet<>();
         Set<Long> excludedTmdbIds = new HashSet<>();
@@ -144,7 +144,7 @@ public class AiRecommendationServiceImpl implements AiRecommendationService {
         CachedAiResult cached = recommendationCache.getIfPresent(cacheKey);
 
         if (cached != null) {
-            log.debug("Serving AI recommendations from cache for key='{}' (page={}, pageSize={})", cacheKey, page, pageSize);
+            log.debug("Serving AI recommendations from cache (page={}, pageSize={})", page, pageSize);
             return paginateResult(prompt, cached.getReplyMessage(), cached.getAllMovies(), cached.getModelUsed(), page, pageSize, true);
         }
 
@@ -161,7 +161,7 @@ public class AiRecommendationServiceImpl implements AiRecommendationService {
                     targetFetch
             );
         } catch (Exception ex) {
-            log.warn("Gemini API call failed or rate-limited: {}", ex.getMessage());
+            log.warn("Gemini recommendation unavailable (cause={})", ex.getClass().getSimpleName());
             return AiRecommendationResponse.builder()
                     .prompt(prompt)
                     .replyMessage("The AI Concierge is currently experiencing high demand. Please try again in a few moments!")

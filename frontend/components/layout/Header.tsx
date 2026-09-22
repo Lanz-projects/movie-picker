@@ -42,6 +42,7 @@ export const Header = React.memo(function Header({
   onLeaveRoom,
 }: HeaderProps) {
   const [copied, setCopied] = React.useState(false);
+  const [copyError, setCopyError] = React.useState(false);
   const muted = React.useSyncExternalStore(
     subscribeSoundMuted,
     isSoundMuted,
@@ -53,9 +54,11 @@ export const Header = React.memo(function Header({
     try {
       await navigator.clipboard.writeText(roomCode);
       setCopied(true);
+      setCopyError(false);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback
+      setCopied(false);
+      setCopyError(true);
     }
   };
 
@@ -110,6 +113,11 @@ export const Header = React.memo(function Header({
                   <Copy className="h-3.5 w-3.5 text-text-muted group-hover:text-text-secondary" />
                 )}
               </button>
+              {copyError && (
+                <span role="status" className="absolute right-3 top-14 rounded-lg border border-border-subtle bg-bg-surface px-3 py-2 text-xs text-brand-coral shadow-lg">
+                  Could not copy the room code. Please copy it manually.
+                </span>
+              )}
 
               {/* Interactive Room Members & Readiness Dropdown */}
               {users && users.length > 0 ? (

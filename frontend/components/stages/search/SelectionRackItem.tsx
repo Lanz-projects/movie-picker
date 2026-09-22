@@ -1,4 +1,5 @@
 import * as React from "react";
+import Image from "next/image";
 import { Film, X, Info } from "lucide-react";
 import type { MovieSubmissionDto } from "@/types";
 
@@ -38,11 +39,14 @@ export const SelectionRackItem = React.memo(function SelectionRackItem({
       title={`${movie.title} (Click to inspect)`}
     >
       {posterSrc ? (
-        <img
+        <Image
           src={posterSrc}
           alt={movie.title}
           onError={() => setImageError(true)}
-          className="h-full w-full object-cover"
+          fill
+          sizes="64px"
+          className="object-cover"
+          unoptimized
         />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center p-1 text-center text-text-muted">

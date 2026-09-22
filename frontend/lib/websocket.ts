@@ -153,7 +153,7 @@ export class StompClientService {
 
   public publishVote(payload: VoteMessageDto): void {
     if (!this.client || !this.client.connected) {
-      console.warn("[STOMP] Client not connected. Cannot publish vote payload:", payload);
+      console.warn("[STOMP] Client not connected; vote was not published");
       return;
     }
 
@@ -169,7 +169,7 @@ export class StompClientService {
 
   public registerPresence(roomCode: string, userId: number, displayName: string): void {
     if (!this.client || !this.client.connected) {
-      console.warn("[STOMP] Client not connected. Cannot register presence for:", displayName);
+      console.warn("[STOMP] Client not connected; presence was not registered");
       return;
     }
 

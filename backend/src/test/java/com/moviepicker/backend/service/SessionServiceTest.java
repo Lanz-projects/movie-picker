@@ -10,7 +10,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import static org.mockito.ArgumentMatchers.any;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -22,7 +21,6 @@ import com.moviepicker.backend.exception.DuplicateDisplayNameException;
 import com.moviepicker.backend.exception.InvalidSessionStateException;
 import com.moviepicker.backend.exception.ResourceNotFoundException;
 import com.moviepicker.backend.exception.SessionFullException;
-import com.moviepicker.backend.model.MovieSuggestion;
 import com.moviepicker.backend.model.Session;
 import com.moviepicker.backend.model.SessionStatus;
 import com.moviepicker.backend.model.User;
@@ -59,7 +57,6 @@ public class SessionServiceTest {
     @Mock
     private ConsensusService consensusService;
 
-    @InjectMocks
     private SessionServiceImpl sessionService;
 
     private Session sampleSession;
@@ -67,6 +64,17 @@ public class SessionServiceTest {
 
     @BeforeEach
     public void setUp() {
+        sessionService = new SessionServiceImpl(
+                sessionRepository,
+                userRepository,
+                movieSuggestionRepository,
+                voteRepository,
+                voteService,
+                consensusService,
+                roomCodeGenerator,
+                roomEventPublisher
+        );
+
         sampleSession = Session.builder()
                 .id(1L)
                 .roomCode("ROOM12")
@@ -423,13 +431,6 @@ public class SessionServiceTest {
                 .id(20L)
                 .session(sampleSession)
                 .displayName("Bob")
-                .joinedAt(LocalDateTime.now())
-                .build();
-
-        User guestUser2 = User.builder()
-                .id(30L)
-                .session(sampleSession)
-                .displayName("Charlie")
                 .joinedAt(LocalDateTime.now())
                 .build();
 

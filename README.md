@@ -159,7 +159,7 @@ docker compose up -d
 ### Step 4: Access the Application
 - **Frontend UI**: [http://localhost:3000](http://localhost:3000)
 - **Backend REST & Actuator**: [http://localhost:8080/actuator/health](http://localhost:8080/actuator/health)
-- **PostgreSQL Database**: `localhost:5432` (`moviepicker` / `supersecretpassword123`)
+- **PostgreSQL Database**: `localhost:5432` (defaults: `moviepicker` / `moviepicker_secret`; configurable in `.env`)
 
 ### Step 5: Stop the Containers
 ```bash
@@ -176,8 +176,8 @@ If you prefer to run services individually without Docker:
 Ensure a local PostgreSQL instance is running on port `5432`:
 ```sql
 CREATE DATABASE moviepicker;
-CREATE USER postgres WITH PASSWORD 'supersecretpassword123';
-GRANT ALL PRIVILEGES ON DATABASE moviepicker TO postgres;
+CREATE USER moviepicker WITH PASSWORD 'moviepicker_secret';
+GRANT ALL PRIVILEGES ON DATABASE moviepicker TO moviepicker;
 ```
 
 ### 2. Backend Setup
@@ -187,14 +187,20 @@ cd backend
 # On Linux/macOS
 export TMDB_API_KEY="your_tmdb_api_key"
 export GEMINI_API_KEY="your_gemini_api_key"
+export DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
+export DB_USER="moviepicker"
+export DB_PASSWORD="moviepicker_secret"
 ./mvnw spring-boot:run
 
 # On Windows (PowerShell)
 $env:TMDB_API_KEY="your_tmdb_api_key"
 $env:GEMINI_API_KEY="your_gemini_api_key"
+$env:DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
+$env:DB_USER="moviepicker"
+$env:DB_PASSWORD="moviepicker_secret"
 .\mvnw.cmd spring-boot:run
 ```
-The backend will initialize database tables via Flyway and start on port `8080`.
+Set `DB_URL`, `DB_USER`, and `DB_PASSWORD` for your PostgreSQL instance. Without these variables, the backend defaults to an in-memory H2 database. The backend starts on port `8080`.
 
 ### 3. Frontend Setup
 ```bash
@@ -221,8 +227,8 @@ The following environment variables can be configured in `.env` or system enviro
 | `GEMINI_API_KEY` | None | Google Gemini AI Key (Required for AI Concierge) |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model name |
 | `POSTGRES_DB` | `moviepicker` | PostgreSQL database name |
-| `POSTGRES_USER` | `postgres` | PostgreSQL username |
-| `POSTGRES_PASSWORD` | `supersecretpassword123` | PostgreSQL password |
+| `POSTGRES_USER` | `moviepicker` | PostgreSQL username |
+| `POSTGRES_PASSWORD` | `moviepicker_secret` | PostgreSQL password |
 | `POSTGRES_PORT` | `5432` | PostgreSQL host port |
 | `BACKEND_PORT` | `8080` | Spring Boot HTTP port |
 | `FRONTEND_PORT` | `3000` | Next.js HTTP port |
@@ -234,7 +240,7 @@ The following environment variables can be configured in `.env` or system enviro
 
 ## REST API Reference
 
-All REST endpoints are prefixed with `/api/v1`.
+The API supports both `/api/v1` and legacy `/api` routes where configured. Session-related endpoints use session IDs for mutations and room codes for room lookup.
 
 ### Sessions (`/api/v1/sessions`)
 | Method | Endpoint | Description |
@@ -242,10 +248,10 @@ All REST endpoints are prefixed with `/api/v1`.
 | `POST` | `/api/v1/sessions` | Create a new room session (returns room code and host token) |
 | `POST` | `/api/v1/sessions/join` | Join an existing room using a 6-character room code |
 | `GET` | `/api/v1/sessions/{roomCode}` | Get session details and active user roster |
-| `POST` | `/api/v1/sessions/{roomCode}/leave` | Leave a room session |
-| `POST` | `/api/v1/sessions/{roomCode}/start-search` | Transition room stage to SEARCH (Host only) |
-| `POST` | `/api/v1/sessions/{roomCode}/start-voting` | Transition room stage to SWIPER (Host only) |
-| `POST` | `/api/v1/sessions/{roomCode}/kick` | Kick or ban a user from the room (Host only) |
+| `PATCH` | `/api/v1/sessions/{roomCode}/status` | Update room status |
+| `POST` | `/api/v1/sessions/{sessionId}/leave` | Leave a room by session ID |
+| `POST` | `/api/v1/sessions/room/{roomCode}/leave` | Leave a room by room code |
+| `POST` | `/api/v1/sessions/room/{roomCode}/kick` | Kick a user from the room |
 
 ### Movie Discovery & Search (`/api/v1/movies`)
 | Method | Endpoint | Description |
@@ -254,20 +260,23 @@ All REST endpoints are prefixed with `/api/v1`.
 | `GET` | `/api/v1/movies/trending?page={p}` | Retrieve weekly trending movies |
 | `GET` | `/api/v1/movies/discover` | Multi-filter discovery (genre, provider, decade, rating, runtime) |
 | `GET` | `/api/v1/movies/{tmdbId}` | Get detailed movie metadata, cast, and streaming providers |
-| `POST` | `/api/v1/movies/nominations` | Submit nominated movie deck for a user in a room |
-| `GET` | `/api/v1/movies/nominations/{roomCode}` | Retrieve aggregated room movie deck |
+| `POST` | `/api/v1/sessions/{sessionId}/movies` | Submit nominated movies |
+| `GET` | `/api/v1/sessions/{sessionId}/movies` | Retrieve nominated movies |
+| `POST` | `/api/v1/sessions/{sessionId}/start` | Start voting |
 
-### AI Concierge (`/api/v1/ai`)
+### AI Concierge (`/api/v1/ai`, `/api/v1/sessions/{roomCode}/ai`)
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/api/v1/ai/recommendations` | Generate conversational recommendations from Gemini |
 
-### Voting & Consensus (`/api/v1/votes`, `/api/v1/consensus`)
+### Voting & Consensus (`/api/v1/sessions`)
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/api/v1/votes` | Cast a vote on a movie (`YES`, `NO`, `LIKE`, `SUPERLIKE`, `SKIP`) |
-| `GET` | `/api/v1/consensus/{roomCode}` | Calculate and retrieve real-time consensus results |
-| `GET` | `/api/v1/consensus/{roomCode}/winner` | Retrieve winning movie and leaderboard rankings |
+| `POST` | `/api/v1/sessions/{sessionId}/votes` | Cast a vote |
+| `GET` | `/api/v1/sessions/{sessionId}/votes/progress` | Retrieve voting progress |
+| `GET` | `/api/v1/sessions/room/{roomCode}/votes/progress` | Retrieve voting progress by room code |
+| `POST` | `/api/v1/sessions/{sessionId}/calculate` | Calculate and broadcast consensus results |
+| `GET` | `/api/v1/sessions/{sessionId}/results` | Retrieve consensus results |
 
 ### Observability & Health (`/actuator`)
 | Method | Endpoint | Description |
@@ -284,14 +293,14 @@ Real-time events communicate over STOMP via `/ws`.
 ### Subscribe Channels
 | Topic | Description |
 |---|---|
-| `/topic/session/{roomCode}` | Broadcasts room stage transitions, member join/leave, kick events, and vote tallies |
-| `/topic/session/{roomCode}/presence` | Broadcasts user heartbeat and active presence states |
+| `/topic/room/{roomCode}` | Room updates (as emitted by backend services) |
+| `/topic/room/{roomCode}/results` | Consensus results |
 
 ### Publish Endpoints
 | Destination | Payload | Description |
 |---|---|---|
-| `/app/session/{roomCode}/presence` | `{ userId, status }` | Emits user presence ping |
-| `/app/session/{roomCode}/vote` | `{ userId, movieSuggestionId, voteType }` | Emits live vote event |
+| `/app/room/register` | Registration payload | Registers a WebSocket room participant |
+| `/app/vote` | Vote payload | Submits a WebSocket vote |
 
 ---
 
@@ -312,13 +321,13 @@ Every HTTP request generates or accepts an `X-Correlation-ID` header, which is i
 
 ## Testing & Quality Assurance
 
-### Run Backend Tests (174 Tests)
+### Run Backend Tests
 ```bash
 cd backend
 ./mvnw clean test
 ```
 
-### Run Frontend Tests (237 Tests)
+### Run Frontend Tests
 ```bash
 cd frontend
 npm test
@@ -329,8 +338,3 @@ npm test
 cd frontend
 npx tsc --noEmit
 ```
-
----
-
-## License
-This project is licensed under the MIT License.

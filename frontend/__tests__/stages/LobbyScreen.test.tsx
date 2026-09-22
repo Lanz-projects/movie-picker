@@ -105,6 +105,15 @@ describe("LobbyScreen Component", () => {
     });
   });
 
+  it("shows a message when copying the room code fails", async () => {
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("Denied"));
+    const { user } = await renderLobbyScreen(true);
+
+    await user.click(screen.getByRole("button", { name: /copy room code/i }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(/could not copy the room code/i);
+  });
+
   it("copies deep-link invite URL when Share Invite Link is clicked", async () => {
     const writeSpy = vi.spyOn(navigator.clipboard, "writeText");
     const { user } = await renderLobbyScreen(true);
@@ -121,6 +130,18 @@ describe("LobbyScreen Component", () => {
       expect.stringContaining("/?join=MVE892")
     );
     expect(screen.getByText(/link copied!/i)).toBeInTheDocument();
+  });
+
+  it("shows a message when sharing and copying the invite link both fail", async () => {
+    Object.assign(navigator, { share: vi.fn().mockRejectedValue(new Error("Unavailable")) });
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("Denied"));
+    const { user } = await renderLobbyScreen(true);
+    await user.click(screen.getByRole("button", { name: /toggle invite options/i }));
+
+    await user.click(screen.getByRole("button", { name: /share invite link/i }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(/could not share or copy the invite link/i);
+    Reflect.deleteProperty(navigator, "share");
   });
 
   it("invokes navigator.share when available on device", async () => {

@@ -199,7 +199,7 @@ stateDiagram-v2
 
 ## Real-Time WebSocket Protocol & Sequence
 
-The real-time synchronization layer uses STOMP over SockJS to broadcast room events without polling:
+The real-time synchronization layer uses STOMP over SockJS to broadcast room events, with client polling as a fallback:
 
 ```mermaid
 sequenceDiagram
@@ -213,27 +213,27 @@ sequenceDiagram
     Note over Host,DB: 1. Room Creation & Connection
     Host->>WS: CONNECT /ws (X-Correlation-ID: trace-001)
     WS-->>Host: CONNECTED
-    Host->>WS: SUBSCRIBE /topic/session/SFFMU1
+    Host->>WS: SUBSCRIBE /topic/room/SFFMU1
 
     Note over Peer,DB: 2. Peer Joins Room
     Peer->>WS: CONNECT /ws (X-Correlation-ID: trace-002)
     WS-->>Peer: CONNECTED
-    Peer->>WS: SUBSCRIBE /topic/session/SFFMU1
+    Peer->>WS: SUBSCRIBE /topic/room/SFFMU1
     Peer->>Core: POST /api/v1/sessions/join
     Core->>DB: INSERT into users
-    Core->>WS: Broadcast MemberJoined to /topic/session/SFFMU1
+    Core->>WS: Broadcast MemberJoined to /topic/room/SFFMU1
     WS-->>Host: MemberJoined Event (Roster updated)
     WS-->>Peer: MemberJoined Event (Roster updated)
 
     Note over Host,DB: 3. Stage Advancement to SWIPER
-    Host->>Core: POST /api/v1/sessions/SFFMU1/start-voting
-    Core->>DB: UPDATE sessions SET status = 'SWIPER'
-    Core->>WS: Broadcast StageChange (SWIPER)
+    Host->>Core: POST /api/v1/sessions/{sessionId}/start
+    Core->>DB: UPDATE sessions SET status = 'VOTING'
+    Core->>WS: Broadcast StageChange (VOTING)
     WS-->>Host: StageChange (Navigate to Swiper)
     WS-->>Peer: StageChange (Navigate to Swiper)
 
     Note over Host,DB: 4. Real-Time Swipe Voting
-    Peer->>Core: POST /api/v1/votes (SUPERLIKE on Movie 550)
+    Peer->>Core: POST /api/v1/sessions/{sessionId}/votes (SUPERLIKE on Movie 550)
     Core->>DB: INSERT into votes
     Core->>WS: Broadcast VoteProgress (userCount, submittedCount)
     WS-->>Host: VoteProgress Update

@@ -74,13 +74,6 @@ public class VoteControllerTest {
                 .votedAt(LocalDateTime.now())
                 .build();
 
-        com.moviepicker.backend.model.Session sampleSession = com.moviepicker.backend.model.Session.builder()
-                .id(1L)
-                .roomCode("SWIPE1")
-                .hostName("Alice")
-                .status(com.moviepicker.backend.model.SessionStatus.VOTING)
-                .build();
-
         when(voteService.castVoteAndBroadcast(eq(1L), any(CastVoteRequest.class))).thenReturn(voteResponse);
 
         mockMvc.perform(post("/api/sessions/1/votes")

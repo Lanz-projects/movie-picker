@@ -27,7 +27,7 @@ The frontend application provides a synchronized, multi-stage room experience: L
 
 ```text
 frontend/
-├── __tests__/         # Comprehensive Vitest test suite (237 tests)
+├── __tests__/         # Vitest unit and component tests
 ├── app/               # Next.js App Router root layout and page
 ├── components/        # Focused UI components
 │   ├── AiConciergeTab.tsx         # Multi-turn Gemini AI chat interface
@@ -92,8 +92,8 @@ Application state is centralized in `SessionContext.tsx`:
 
 The STOMP client connects to the backend over SockJS:
 
-- **Subscription**: Listens on `/topic/session/{roomCode}` for real-time room events (stage changes, user arrivals, vote increments, nominations readiness).
-- **Heartbeat & Presence**: Emits periodic presence pings to `/app/session/{roomCode}/presence`.
+- **Subscription**: Listens on `/topic/room/{roomCode}` for room events and `/topic/room/{roomCode}/results` for consensus results.
+- **Presence**: Registers the participant on `/app/room/register` after connecting.
 - **Graceful Reconnection**: Automatically detects disconnections and attempts reconnection within the backend's 5-second grace window to maintain session integrity.
 
 ---
@@ -118,7 +118,7 @@ node .next/standalone/server.js
 
 ## Testing
 
-The frontend includes a complete Vitest unit and component testing suite (237 tests).
+The frontend includes a Vitest unit and component test suite.
 
 ### Run Test Suite
 ```bash

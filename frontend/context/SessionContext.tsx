@@ -114,6 +114,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     totalCount: 0,
     readyUserIds: [],
   });
+  const refreshWarningRef = React.useRef<string | null>(null);
 
   const dismissKickedNotice = React.useCallback(() => {
     clearSessionAuth();
@@ -217,8 +218,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
                 readyUserIds: Array.from(readyIds),
               });
             }
-          } catch {
-            // Keep default progress
+          } catch (err) {
+            console.warn("[SessionContext] Could not restore nomination progress:", err);
           }
         } else if (effectiveSession.status === "VOTING") {
           setStage("SWIPER");
@@ -227,8 +228,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
             if (isMounted) setMovieDeck(deduplicateMovieDeck(movies));
             const prog = await apiGetProgress(effectiveSession.roomCode);
             if (isMounted) setProgress(prog);
-          } catch {
-            // Keep current deck
+          } catch (err) {
+            console.warn("[SessionContext] Could not restore voting data:", err);
           }
         } else if (effectiveSession.status === "WAITING") {
           setStage("LOBBY");
@@ -586,6 +587,14 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const refreshSession = React.useCallback(async () => {
     if (!session?.roomCode) return;
+    let refreshFailed = false;
+    const warnOnce = (area: string, err: unknown) => {
+      refreshFailed = true;
+      if (refreshWarningRef.current !== area) {
+        console.warn(`[SessionContext] Could not refresh ${area}:`, err);
+        refreshWarningRef.current = area;
+      }
+    };
     try {
       const refreshed = await apiGetSession(session.roomCode);
       setSession(refreshed);
@@ -617,8 +626,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
             totalCount: refreshed.users ? refreshed.users.length : (session?.users?.length || 1),
             readyUserIds: Array.from(readyIds),
           });
-        } catch {
-          // ignore
+        } catch (err) {
+          warnOnce("nomination progress", err);
         }
       } else if (refreshed.status === "VOTING") {
         if (stage !== "SWIPER") {
@@ -630,7 +639,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           const initialProgress = await apiGetProgress(refreshed.roomCode);
           setProgress(initialProgress);
         } catch (err) {
-          console.error("[SessionContext] Failed to load voting data during refresh:", err);
+          warnOnce("voting data", err);
         }
       } else if (refreshed.status === "WAITING") {
         if (stage !== "LOBBY" && stage !== "SETUP") {
@@ -648,8 +657,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       } else if (refreshed.status === "COMPLETED" && stage !== "WINNER") {
         fetchConsensusResults();
       }
-    } catch {
-      // Background refresh failure ignored
+      if (!refreshFailed) refreshWarningRef.current = null;
+    } catch (err) {
+      warnOnce("session", err);
     }
   }, [session, stage, currentUser, fetchConsensusResults, clearMyDeckSelection]);
 
@@ -825,6 +835,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const resetToLobby = React.useCallback(async () => {
     if (!session) return;
+    setIsLoading(true);
+    setError(null);
     try {
       const updated = await apiUpdateStatus(session.roomCode, "WAITING");
       setSession(updated);
@@ -836,8 +848,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setProgress(null);
       setResults(null);
       setStage("LOBBY");
-    } catch {
-      setStage("LOBBY");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to return to the lobby.");
+    } finally {
+      setIsLoading(false);
     }
   }, [session, currentUser, clearMyDeckSelection]);
 

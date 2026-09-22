@@ -21,6 +21,7 @@ export function RoomCodeCard({
 }: RoomCodeCardProps) {
   const [copiedCode, setCopiedCode] = React.useState(false);
   const [copiedLink, setCopiedLink] = React.useState(false);
+  const [actionError, setActionError] = React.useState<string | null>(null);
   const [isInviteOptionsOpen, setIsInviteOptionsOpen] = React.useState(false);
 
   const getInviteUrl = React.useCallback(() => {
@@ -32,9 +33,11 @@ export function RoomCodeCard({
     try {
       await navigator.clipboard.writeText(roomCode);
       setCopiedCode(true);
+      setActionError(null);
       setTimeout(() => setCopiedCode(false), 2000);
     } catch {
-      // Fallback
+      setCopiedCode(false);
+      setActionError("Could not copy the room code. Please copy it manually.");
     }
   };
 
@@ -49,6 +52,7 @@ export function RoomCodeCard({
           text: `Join my Movie Picker room (${roomCode}) to pick what we watch!`,
           url: inviteUrl,
         });
+        setActionError(null);
         return;
       } catch (err: unknown) {
         if ((err as Error)?.name === "AbortError") {
@@ -60,9 +64,11 @@ export function RoomCodeCard({
     try {
       await navigator.clipboard.writeText(inviteUrl);
       setCopiedLink(true);
+      setActionError(null);
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
-      // Fallback
+      setCopiedLink(false);
+      setActionError("Could not share or copy the invite link. Please share the room code above.");
     }
   };
 
@@ -121,6 +127,11 @@ export function RoomCodeCard({
           "Tap copy to share code directly"
         )}
       </p>
+      {actionError && (
+        <p role="status" className="mb-3 text-xs text-brand-coral">
+          {actionError}
+        </p>
+      )}
 
       {/* Collapsible Invite Options Hub */}
       <div className="pt-3 border-t border-border-subtle/60 flex flex-col items-center">

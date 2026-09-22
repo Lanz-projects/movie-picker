@@ -50,7 +50,7 @@ public class MovieCacheBenchmarkTest {
         // 3. Five Repeated Cache Hits (In-Memory Heap Lookups)
         for (int i = 0; i < 5; i++) {
             long start = System.nanoTime();
-            MovieSearchResponse res = movieSearchService.searchMovies("The Godfather", 1);
+            movieSearchService.searchMovies("The Godfather", 1);
             long elapsedMs = (System.nanoTime() - start) / 1_000_000;
             hitTimes.add(elapsedMs);
             System.out.printf("Cache HIT  [%d/5] (Query: 'The Godfather') -> %d ms%n", i + 1, elapsedMs);

@@ -66,18 +66,11 @@ export function AriaLiveRegion() {
     }
   }, [stage, submissionProgress]);
 
-  // Announce Errors / Kick Notice
-  React.useEffect(() => {
-    if (error) {
-      setAnnouncement(`Error: ${error}`);
-    }
-  }, [error]);
-
-  React.useEffect(() => {
-    if (kickedNotice) {
-      setAnnouncement(`Notice: ${kickedNotice}`);
-    }
-  }, [kickedNotice]);
+  const currentAnnouncement = kickedNotice
+    ? `Notice: ${kickedNotice}`
+    : error
+      ? `Error: ${error}`
+      : announcement;
 
   return (
     <div
@@ -86,7 +79,7 @@ export function AriaLiveRegion() {
       aria-atomic="true"
       className="sr-only"
     >
-      {announcement}
+      {currentAnnouncement}
     </div>
   );
 }

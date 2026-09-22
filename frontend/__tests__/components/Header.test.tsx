@@ -1,4 +1,5 @@
 import { render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi } from "vitest";
 import { Header } from "@/components/layout/Header";
 import type { UserResponse } from "@/types";
@@ -47,6 +48,16 @@ describe("Header Component", () => {
     fireEvent.click(leaveBtn);
 
     expect(handleLeave).toHaveBeenCalledTimes(1);
+  });
+
+  it("announces when copying the room code fails", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("Denied"));
+    render(<Header roomCode="MVE892" />);
+
+    await user.click(screen.getByTitle("Click to copy Room Code"));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(/could not copy the room code/i);
   });
 
   it("renders sound mute toggle and toggles state on click", () => {

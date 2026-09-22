@@ -71,7 +71,8 @@ public class WebSocketEventListener {
                 } catch (ResourceNotFoundException e) {
                     log.debug("Session or user already removed: {}", e.getMessage());
                 } catch (Exception e) {
-                    log.warn("Error cleaning up departed user on grace period expiry: {}", e.getMessage());
+                    log.error("Failed to clean up departed user id={} in room={} after reconnect grace period",
+                            userId, roomCode, e);
                 }
             }, Instant.now().plusSeconds(RECONNECT_GRACE_PERIOD_SECONDS));
         }

@@ -53,20 +53,20 @@ com.moviepicker.backend
 - Valid API keys for **TMDB** and **Google Gemini AI**.
 
 ### 2. Environment Configuration
-Set the following environment variables in your terminal or IDE run configuration:
+The application defaults to in-memory H2 when `DB_URL` is unset. To use PostgreSQL, set the following environment variables (the values below match the Docker Compose defaults):
 
 ```bash
 # On Linux/macOS
 export DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
-export DB_USER="postgres"
-export DB_PASSWORD="supersecretpassword123"
+export DB_USER="moviepicker"
+export DB_PASSWORD="moviepicker_secret"
 export TMDB_API_KEY="your_tmdb_api_key"
 export GEMINI_API_KEY="your_gemini_api_key"
 
 # On Windows (PowerShell)
 $env:DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
-$env:DB_USER="postgres"
-$env:DB_PASSWORD="supersecretpassword123"
+$env:DB_USER="moviepicker"
+$env:DB_PASSWORD="moviepicker_secret"
 $env:TMDB_API_KEY="your_tmdb_api_key"
 $env:GEMINI_API_KEY="your_gemini_api_key"
 ```
@@ -151,7 +151,7 @@ Sample Response:
 
 ## Testing
 
-The backend includes a comprehensive automated test suite (174 tests) covering controllers, services, repositories, security filters, rate limiting, and circuit breakers.
+The backend test suite covers controllers, services, repositories, security filters, rate limiting, and circuit breakers.
 
 ### Run All Tests
 ```bash

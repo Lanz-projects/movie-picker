@@ -18,6 +18,7 @@ const emptySubscribe = () => () => {};
 export function QRCodeModal({ isOpen, roomCode, onClose }: QRCodeModalProps) {
   const mounted = React.useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [copied, setCopied] = React.useState(false);
+  const [copyError, setCopyError] = React.useState(false);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const trapRef = useFocusTrap({ isOpen, autoFocusFirst: true });
 
@@ -65,9 +66,11 @@ export function QRCodeModal({ isOpen, roomCode, onClose }: QRCodeModalProps) {
     try {
       await navigator.clipboard.writeText(inviteUrl);
       setCopied(true);
+      setCopyError(false);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback
+      setCopied(false);
+      setCopyError(true);
     }
   };
 
@@ -142,6 +145,11 @@ export function QRCodeModal({ isOpen, roomCode, onClose }: QRCodeModalProps) {
             )}
           </button>
         </div>
+        {copyError && (
+          <p role="status" className="text-xs text-brand-coral">
+            Could not copy the invite link. Please share the room code above.
+          </p>
+        )}
 
         <Button
           variant="secondary"

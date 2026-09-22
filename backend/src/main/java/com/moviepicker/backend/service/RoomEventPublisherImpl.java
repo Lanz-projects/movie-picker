@@ -116,6 +116,6 @@ public class RoomEventPublisherImpl implements RoomEventPublisher {
     private void sendToRoom(String roomCode, Object payload) {
         String destination = ROOM_TOPIC_PREFIX + roomCode;
         messagingTemplate.convertAndSend(destination, payload);
-        log.info("Broadcasted room event to destination='{}': {}", destination, payload);
+        log.debug("Broadcasted room event to destination='{}'", destination);
     }
 }

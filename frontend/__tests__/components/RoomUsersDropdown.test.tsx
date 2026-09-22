@@ -118,4 +118,14 @@ describe("RoomUsersDropdown Component", () => {
 
     expect(screen.queryByRole("button", { name: /kick/i })).not.toBeInTheDocument();
   });
+
+  it("announces when copying the room code fails", async () => {
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("Denied"));
+    render(<RoomUsersDropdown users={mockUsers} roomCode="MVE892" />);
+
+    fireEvent.click(screen.getByRole("button", { name: /view room players/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(/could not copy the room code/i);
+  });
 });

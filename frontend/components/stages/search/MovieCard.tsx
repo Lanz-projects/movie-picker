@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { Star, Plus, Check, Film, Info } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -78,12 +79,16 @@ export const MovieCard = React.memo(function MovieCard({
       {/* Poster Image or Fallback */}
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-bg-elevated flex items-center justify-center">
         {posterUrl ? (
-          <img
+          <Image
             key={posterUrl}
             src={posterUrl}
             alt={movie.title}
             onError={() => setFailedPosterUrl(rawPosterUrl)}
+            width={500}
+            height={750}
+            sizes="(max-width: 640px) 100vw, 25vw"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            unoptimized
             loading="lazy"
           />
         ) : (

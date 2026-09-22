@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { Film, Info } from "lucide-react";
 import { SwipeStamp } from "./SwipeStamp";
 import type { MovieSuggestionResponse, VoteType } from "@/types";
@@ -202,12 +203,15 @@ export const SwipeCard = React.memo(function SwipeCard({
 
       <div className="relative h-full w-full overflow-hidden bg-bg-elevated">
         {posterUrl ? (
-          <img
+          <Image
             key={posterUrl}
             src={posterUrl}
             alt={movie.title}
             onError={() => setFailedPosterUrl(rawPosterUrl)}
-            className="h-full w-full object-cover pointer-events-none"
+            fill
+            sizes="(max-width: 640px) 100vw, 672px"
+            className="object-cover pointer-events-none"
+            unoptimized
             draggable={false}
           />
         ) : (

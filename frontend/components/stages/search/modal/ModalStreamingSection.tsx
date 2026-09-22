@@ -1,4 +1,5 @@
 import * as React from "react";
+import Image from "next/image";
 import { Tv } from "lucide-react";
 import type { StreamingProviderDto } from "@/types";
 
@@ -27,10 +28,13 @@ export const ModalStreamingSection = React.memo(function ModalStreamingSection({
             title={`${provider.providerName} (${provider.type})`}
           >
             {provider.logoPath ? (
-              <img
+              <Image
                 src={`https://image.tmdb.org/t/p/w92${provider.logoPath}`}
                 alt={provider.providerName}
-                className="h-4 w-4 rounded-md object-cover"
+                width={16}
+                height={16}
+                className="rounded-md object-cover"
+                unoptimized
               />
             ) : (
               <Tv className="h-3.5 w-3.5 text-text-muted" />

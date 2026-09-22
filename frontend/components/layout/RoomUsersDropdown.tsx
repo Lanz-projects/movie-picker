@@ -39,6 +39,7 @@ export const RoomUsersDropdown = React.memo(function RoomUsersDropdown({
   const [confirmKickUserId, setConfirmKickUserId] = React.useState<number | null>(null);
   const [isSubmittingAction, setIsSubmittingAction] = React.useState(false);
   const [copiedCode, setCopiedCode] = React.useState(false);
+  const [copyError, setCopyError] = React.useState(false);
 
   const dropdownRef = React.useRef<HTMLDivElement>(null);
 
@@ -48,9 +49,11 @@ export const RoomUsersDropdown = React.memo(function RoomUsersDropdown({
     try {
       await navigator.clipboard.writeText(roomCode);
       setCopiedCode(true);
+      setCopyError(false);
       setTimeout(() => setCopiedCode(false), 2000);
     } catch {
-      // Fallback
+      setCopiedCode(false);
+      setCopyError(true);
     }
   };
 
@@ -116,7 +119,7 @@ export const RoomUsersDropdown = React.memo(function RoomUsersDropdown({
       await onKickUser(targetUserId, ban);
       setConfirmKickUserId(null);
     } catch {
-      // error handled in context
+      // SessionContext sets the visible error before rethrowing; swallow it here to avoid an unhandled event rejection.
     } finally {
       setIsSubmittingAction(false);
     }
@@ -213,6 +216,11 @@ export const RoomUsersDropdown = React.memo(function RoomUsersDropdown({
                 <span>{copiedCode ? "Copied" : "Copy"}</span>
               </button>
             </div>
+          )}
+          {copyError && (
+            <p role="status" className="mb-2 text-xs text-brand-coral">
+              Could not copy the room code. Please copy it manually.
+            </p>
           )}
 
           {/* Header & Stage Progress Summary */}

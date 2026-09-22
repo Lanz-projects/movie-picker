@@ -707,6 +707,41 @@ describe("SessionContext & useSession Hook", () => {
     expect(result.current.results).toBeNull();
   });
 
+  it("keeps the current stage and reports an error when returning to lobby fails", async () => {
+    const mockSession: SessionResponse = {
+      id: 1,
+      roomCode: "MVE8",
+      hostName: "Alice",
+      status: "COMPLETED",
+      maxUsers: 10,
+      maxSuggestionsPerUser: 5,
+      users: [{ id: 10, displayName: "Alice", joinedAt: "2026-08-14T00:00:00" }],
+      createdAt: "2026-08-14T00:00:00",
+    };
+
+    vi.mocked(api.createSession).mockResolvedValue(mockSession);
+    vi.mocked(api.updateSessionStatus)
+      .mockResolvedValueOnce({ ...mockSession, status: "SUGGESTING" })
+      .mockRejectedValueOnce(new Error("Room update failed"));
+
+    const { result } = renderHook(() => useSession(), { wrapper });
+    await act(async () => {
+      await result.current.createRoom("Alice");
+    });
+    await act(async () => {
+      await result.current.playAgain();
+    });
+    expect(result.current.stage).toBe("SEARCH");
+
+    await act(async () => {
+      await result.current.resetToLobby();
+    });
+
+    expect(result.current.stage).toBe("SEARCH");
+    expect(result.current.error).toBe("Room update failed");
+    expect(result.current.isLoading).toBe(false);
+  });
+
   it("submitMyDeck submits selections and sets hasSubmittedDeck to true", async () => {
     const mockSession: SessionResponse = {
       id: 1,
