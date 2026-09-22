@@ -5,6 +5,7 @@
 # Operating System Files
 .DS_Store
 Thumbs.db
+.idea/
 
 # Prototypes & Mockups
 frontend/mockup/
