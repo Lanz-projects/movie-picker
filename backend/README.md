@@ -60,6 +60,7 @@ The application defaults to in-memory H2 when `DB_URL` is unset. To use PostgreS
 export DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
 export DB_USER="moviepicker"
 export DB_PASSWORD="moviepicker_secret"
+export APP_ALLOWED_ORIGINS="http://localhost:3000,http://127.0.0.1:3000"
 export TMDB_API_KEY="your_tmdb_api_key"
 export GEMINI_API_KEY="your_gemini_api_key"
 
@@ -67,9 +68,12 @@ export GEMINI_API_KEY="your_gemini_api_key"
 $env:DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
 $env:DB_USER="moviepicker"
 $env:DB_PASSWORD="moviepicker_secret"
+$env:APP_ALLOWED_ORIGINS="http://localhost:3000,http://127.0.0.1:3000"
 $env:TMDB_API_KEY="your_tmdb_api_key"
 $env:GEMINI_API_KEY="your_gemini_api_key"
 ```
+
+`APP_ALLOWED_ORIGINS` is a comma-separated list used for both REST CORS and WebSocket origin checks. The local defaults support the frontend on `localhost` or `127.0.0.1` at port `3000`. For self-hosting, set each frontend origin as `scheme://host[:port]` (for example, `https://movies.example.com`); do not include a path.
 
 ### 3. Run Database Migrations & Start Server
 ```bash

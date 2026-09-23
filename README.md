@@ -151,6 +151,8 @@ TMDB_API_KEY=your_tmdb_api_key_here
 GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
+`APP_ALLOWED_ORIGINS` controls which frontend origins may call the backend over REST or connect over WebSocket. The defaults allow the local frontend at `http://localhost:3000` and `http://127.0.0.1:3000`. If you change `FRONTEND_PORT` or host the frontend elsewhere, set the comma-separated list to its actual origin, for example `https://movies.example.com`. Each entry must contain the scheme, host, and optional port, with no path.
+
 ### Step 3: Start the Containers
 ```bash
 docker compose up -d
@@ -234,6 +236,7 @@ The following environment variables can be configured in `.env` or system enviro
 | `FRONTEND_PORT` | `3000` | Next.js HTTP port |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8080` | Client-facing backend REST API base URL |
 | `NEXT_PUBLIC_WS_URL` | `http://localhost:8080/ws` | Client-facing STOMP WebSocket URL |
+| `APP_ALLOWED_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Comma-separated frontend origins allowed for REST and WebSocket connections; use scheme, host, optional port, and no path |
 | `RATE_LIMIT_ENABLED` | `true` | Enables per-IP Token Bucket rate limiting |
 
 ---
