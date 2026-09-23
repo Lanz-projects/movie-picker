@@ -22,10 +22,12 @@ class ActuatorHealthTest {
     private MockMvc mockMvc;
 
     @Test
-    @DisplayName("GET /actuator/health returns 200 OK with UP status")
+    @DisplayName("GET /actuator/health returns UP without component details")
     void testActuatorHealthEndpoint() throws Exception {
         mockMvc.perform(get("/actuator/health").accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("UP"));
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.components").doesNotExist())
+                .andExpect(jsonPath("$.details").doesNotExist());
     }
 }

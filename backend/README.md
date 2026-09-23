@@ -124,7 +124,7 @@ The backend protects upstream integrations against cascading failures using Resi
 
 ## Health & Monitoring
 
-Spring Boot Actuator exposes health indicators at `/actuator/health`:
+Spring Boot Actuator exposes the overall health status without component details at `/actuator/health`:
 
 ```bash
 curl http://localhost:8080/actuator/health
@@ -132,27 +132,7 @@ curl http://localhost:8080/actuator/health
 
 Sample Response:
 ```json
-{
-  "status": "UP",
-  "components": {
-    "circuitBreakers": {
-      "status": "UP",
-      "details": {
-        "geminiApi": { "status": "UP" },
-        "tmdbApi": { "status": "UP" }
-      }
-    },
-    "db": {
-      "status": "UP",
-      "details": {
-        "database": "PostgreSQL",
-        "validationQuery": "isValid()"
-      }
-    },
-    "diskSpace": { "status": "UP" },
-    "ping": { "status": "UP" }
-  }
-}
+{"groups":["liveness","readiness"],"status":"UP"}
 ```
 
 ---
