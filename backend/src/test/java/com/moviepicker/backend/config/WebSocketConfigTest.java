@@ -125,13 +125,14 @@ public class WebSocketConfigTest {
 
     private void assertPreflightOrigin(String origin, boolean allowed) throws Exception {
         HttpRequest request = HttpRequest.newBuilder(URI.create(
-                        String.format("http://localhost:%d/api/sessions", port)))
+                        String.format("http://localhost:%d/api/v1/sessions/TEST", port)))
                 .header("Origin", origin)
                 .header("Access-Control-Request-Method", "GET")
                 .method("OPTIONS", HttpRequest.BodyPublishers.noBody()).build();
         HttpResponse<Void> response = HttpClient.newHttpClient().send(request,
                 HttpResponse.BodyHandlers.discarding());
 
+        assertThat(response.statusCode()).isEqualTo(allowed ? 200 : 403);
         assertThat(response.headers().firstValue("Access-Control-Allow-Origin").orElse(null))
                 .isEqualTo(allowed ? origin : null);
     }
