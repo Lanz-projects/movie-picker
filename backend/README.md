@@ -15,7 +15,7 @@ The backend service is responsible for session lifecycle management, real-time p
 - **Runtime**: Java 17 (Eclipse Temurin)
 - **Framework**: Spring Boot 4.1.0
 - **Database Access**: Spring Data JPA / Hibernate ORM 7
-- **Database**: PostgreSQL 16 (Production) / H2 In-Memory (Test Suite)
+- **Database**: PostgreSQL 16 (`prod` profile) / H2 In-Memory (`local` profile and tests)
 - **Migrations**: Flyway
 - **Real-Time Communication**: Spring WebSocket / STOMP over SockJS
 - **Fault Tolerance**: Resilience4j 2.2.0 (CircuitBreaker, Retry)
@@ -49,14 +49,15 @@ com.moviepicker.backend
 
 ### 1. Prerequisites
 - **JDK 17 or higher** installed and on `PATH`.
-- **PostgreSQL 16** running locally or via Docker on port `5432`.
+- **PostgreSQL 16** running locally or via Docker on port `5432` when using the `prod` profile.
 - Valid API keys for **TMDB** and **Google Gemini AI**.
 
 ### 2. Environment Configuration
-The application defaults to in-memory H2 when `DB_URL` is unset. To use PostgreSQL, set the following environment variables (the values below match the Docker Compose defaults):
+The default `local` profile uses in-memory H2 when `DB_URL` is unset. To use PostgreSQL, activate the `prod` profile and set all three required database variables (the values below match the Docker Compose defaults):
 
 ```bash
 # On Linux/macOS
+export SPRING_PROFILES_ACTIVE=prod
 export DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
 export DB_USER="moviepicker"
 export DB_PASSWORD="moviepicker_secret"
@@ -65,6 +66,7 @@ export TMDB_API_KEY="your_tmdb_api_key"
 export GEMINI_API_KEY="your_gemini_api_key"
 
 # On Windows (PowerShell)
+$env:SPRING_PROFILES_ACTIVE="prod"
 $env:DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
 $env:DB_USER="moviepicker"
 $env:DB_PASSWORD="moviepicker_secret"
@@ -74,6 +76,8 @@ $env:GEMINI_API_KEY="your_gemini_api_key"
 ```
 
 `APP_ALLOWED_ORIGINS` is a comma-separated list used for both REST CORS and WebSocket origin checks. The local defaults support the frontend on `localhost` or `127.0.0.1` at port `3000`. For self-hosting, set each frontend origin as `scheme://host[:port]` (for example, `https://movies.example.com`); do not include a path.
+
+The `prod` profile requires `DB_URL`, `DB_USER`, and `DB_PASSWORD`, runs Flyway migrations, and validates the database schema with Hibernate. Docker Compose activates `prod` and supplies these values from its PostgreSQL service.
 
 ### 3. Run Database Migrations & Start Server
 ```bash

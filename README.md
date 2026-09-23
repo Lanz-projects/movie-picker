@@ -102,7 +102,7 @@ Ties are resolved deterministically using TMDB vote averages and release dates.
 | **Frontend** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, Lucide Icons, Canvas Confetti |
 | **Backend** | Spring Boot 4.1.0, Java 17, Spring Data JPA, Spring Security, Spring WebSocket / STOMP |
 | **Resilience & Observability** | Resilience4j 2.2.0, Spring Boot Actuator, SLF4J / MDC Tracing |
-| **Database** | PostgreSQL 16 (Production / Docker), H2 In-Memory (Test Suite), Flyway Migrations |
+| **Database** | PostgreSQL 16 (`prod` / Docker), H2 In-Memory (`local` / tests), Flyway Migrations |
 | **Containerization** | Docker, Multi-Stage Dockerfiles, Docker Compose |
 | **External APIs** | The Movie Database (TMDB) API v3/v4, Google Gemini AI API (`gemini-3.5-flash-lite`) |
 | **Testing** | JUnit 5, Mockito, AssertJ, Vitest, Testing Library, Happy-DOM |
@@ -174,8 +174,8 @@ docker compose down
 
 If you prefer to run services individually without Docker:
 
-### 1. PostgreSQL Database
-Ensure a local PostgreSQL instance is running on port `5432`:
+### 1. Database
+The backend defaults to the `local` profile and uses an in-memory H2 database when `DB_URL` is unset. To run against PostgreSQL, start a local instance on port `5432`:
 ```sql
 CREATE DATABASE moviepicker;
 CREATE USER moviepicker WITH PASSWORD 'moviepicker_secret';
@@ -189,6 +189,7 @@ cd backend
 # On Linux/macOS
 export TMDB_API_KEY="your_tmdb_api_key"
 export GEMINI_API_KEY="your_gemini_api_key"
+export SPRING_PROFILES_ACTIVE=prod
 export DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
 export DB_USER="moviepicker"
 export DB_PASSWORD="moviepicker_secret"
@@ -197,12 +198,13 @@ export DB_PASSWORD="moviepicker_secret"
 # On Windows (PowerShell)
 $env:TMDB_API_KEY="your_tmdb_api_key"
 $env:GEMINI_API_KEY="your_gemini_api_key"
+$env:SPRING_PROFILES_ACTIVE="prod"
 $env:DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
 $env:DB_USER="moviepicker"
 $env:DB_PASSWORD="moviepicker_secret"
 .\mvnw.cmd spring-boot:run
 ```
-Set `DB_URL`, `DB_USER`, and `DB_PASSWORD` for your PostgreSQL instance. Without these variables, the backend defaults to an in-memory H2 database. The backend starts on port `8080`.
+For a local H2 run, omit the profile and database variables. The `prod` profile requires all three database values, applies Flyway migrations, and validates the schema with Hibernate. Docker Compose selects `prod` and supplies these settings from `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` in `.env`. The backend starts on port `8080`.
 
 ### 3. Frontend Setup
 ```bash
@@ -232,6 +234,10 @@ The following environment variables can be configured in `.env` or system enviro
 | `POSTGRES_USER` | `moviepicker` | PostgreSQL username |
 | `POSTGRES_PASSWORD` | `moviepicker_secret` | PostgreSQL password |
 | `POSTGRES_PORT` | `5432` | PostgreSQL host port |
+| `SPRING_PROFILES_ACTIVE` | `local` by default; `prod` in Compose | Backend database profile |
+| `DB_URL` | H2 in `local`; required in `prod` | Backend JDBC URL |
+| `DB_USER` | `sa` in `local`; required in `prod` | Backend database user |
+| `DB_PASSWORD` | Empty in `local`; required in `prod` | Backend database password |
 | `BACKEND_PORT` | `8080` | Spring Boot HTTP port |
 | `FRONTEND_PORT` | `3000` | Next.js HTTP port |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8080` | Client-facing backend REST API base URL |

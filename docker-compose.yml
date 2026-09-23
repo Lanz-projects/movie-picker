@@ -29,6 +29,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-moviepicker}
       DB_USER: ${POSTGRES_USER:-moviepicker}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-moviepicker_secret}
