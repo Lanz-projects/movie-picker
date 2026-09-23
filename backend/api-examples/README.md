@@ -1,6 +1,6 @@
 # Movie Picker API Examples & Testing Guide
 
-This directory contains interactive examples and automated scripts to test all REST APIs built in Checkpoint 2.
+This directory contains interactive examples for the session REST API. Room creation and joining return a `currentSessionToken`; protected mutations must send that value as the `X-Session-Token` header.
 
 ## How to Start the Backend Server
 
@@ -27,7 +27,7 @@ This script automatically executes the full API flow:
 1. `POST /api/sessions` - Creates a new session & extracts the generated room code.
 2. `GET /api/sessions/{roomCode}` - Retrieves session state & active user list.
 3. `POST /api/sessions/join` - Joins new users ("Alex", "Sarah").
-4. `PATCH /api/sessions/{roomCode}/status` - Transitions state from `WAITING` to `VOTING`.
+4. `PATCH /api/sessions/{roomCode}/status` - Transitions state from `WAITING` to `VOTING` using the host session token.
 5. Error verification - Validates HTTP 409 Conflict handling on duplicate display names.
 
 ---
@@ -50,7 +50,7 @@ If you use VS Code (with the *REST Client* extension) or IntelliJ IDEA:
 
 | Method | Endpoint | Description | Request Body Example |
 | :--- | :--- | :--- | :--- |
-| **POST** | `/api/sessions` | Create a new session | `{"hostName": "Lanz", "maxUsers": 5, "maxSuggestionsPerUser": 3}` |
+| **POST** | `/api/sessions` | Create a new session | `{"hostName": "Alex", "maxUsers": 5, "maxSuggestionsPerUser": 3}` |
 | **GET** | `/api/sessions/{roomCode}` | Get session by room code | N/A |
 | **POST** | `/api/sessions/join` | Join an existing session | `{"roomCode": "ABC123", "displayName": "Alex"}` |
 | **PATCH** | `/api/sessions/{roomCode}/status` | Update session status | `{"status": "VOTING"}` |

@@ -10,7 +10,7 @@ Write-Host "================================================" -ForegroundColor C
 # 1. Create Session
 Write-Host "`n[1] Creating session..." -ForegroundColor Yellow
 $createBody = @{
-    hostName = "Lanz"
+    hostName = "Alex"
     maxUsers = 5
     maxSuggestionsPerUser = 3
 } | ConvertTo-Json
@@ -18,8 +18,9 @@ $createBody = @{
 try {
     $createRes = Invoke-RestMethod -Uri $baseUrl -Method Post -ContentType "application/json" -Body $createBody
     Write-Host "SUCCESS: Created session with Room Code: $($createRes.roomCode)" -ForegroundColor Green
-    Write-Host ($createRes | ConvertTo-Json -Depth 3)
+    Write-Host "Host: $($createRes.hostName) | Status: $($createRes.status)"
     $roomCode = $createRes.roomCode
+    $hostToken = $createRes.currentSessionToken
 } catch {
     Write-Host "FAILED: Could not create session. Error: $_" -ForegroundColor Red
     exit 1
@@ -70,7 +71,7 @@ $statusBody = @{
 } | ConvertTo-Json
 
 try {
-    $statusRes = Invoke-RestMethod -Uri "$baseUrl/$roomCode/status" -Method Patch -ContentType "application/json" -Body $statusBody
+    $statusRes = Invoke-RestMethod -Uri "$baseUrl/$roomCode/status" -Method Patch -ContentType "application/json" -Headers @{ "X-Session-Token" = $hostToken } -Body $statusBody
     Write-Host "SUCCESS: Updated status to '$($statusRes.status)'" -ForegroundColor Green
 } catch {
     Write-Host "FAILED: Could not update status. Error: $_" -ForegroundColor Red
@@ -82,7 +83,13 @@ try {
     $errRes = Invoke-RestMethod -Uri "$baseUrl/join" -Method Post -ContentType "application/json" -Body $joinBody1
     Write-Host "UNEXPECTED: Request succeeded when it should have failed!" -ForegroundColor Red
 } catch {
-    Write-Host "SUCCESS: Caught expected conflict error -> HTTP status/message verified." -ForegroundColor Green
+    $statusCode = [int]$_.Exception.Response.StatusCode
+    if ($statusCode -eq 409) {
+        Write-Host "SUCCESS: Caught expected HTTP 409 Conflict." -ForegroundColor Green
+    } else {
+        Write-Host "FAILED: Expected HTTP 409 Conflict, received HTTP $statusCode. Error: $_" -ForegroundColor Red
+        exit 1
+    }
 }
 
 Write-Host "`n================================================" -ForegroundColor Cyan

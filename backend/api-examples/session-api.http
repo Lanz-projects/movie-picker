@@ -8,13 +8,14 @@ POST {{baseUrl}}/sessions
 Content-Type: application/json
 
 {
-  "hostName": "Lanz",
+  "hostName": "Alex",
   "maxUsers": 5,
   "maxSuggestionsPerUser": 3
 }
 
 ### Store roomCode from the response above to use in subsequent requests
 @roomCode = {{createSession.response.body.roomCode}}
+@hostToken = {{createSession.response.body.currentSessionToken}}
 
 ### 2. Fetch Session Details by Room Code
 GET {{baseUrl}}/sessions/{{roomCode}}
@@ -41,6 +42,7 @@ Content-Type: application/json
 ### 5. Transition Session Status to VOTING
 PATCH {{baseUrl}}/sessions/{{roomCode}}/status
 Content-Type: application/json
+X-Session-Token: {{hostToken}}
 
 {
   "status": "VOTING"
@@ -49,6 +51,7 @@ Content-Type: application/json
 ### 6. Transition Session Status to COMPLETED
 PATCH {{baseUrl}}/sessions/{{roomCode}}/status
 Content-Type: application/json
+X-Session-Token: {{hostToken}}
 
 {
   "status": "COMPLETED"

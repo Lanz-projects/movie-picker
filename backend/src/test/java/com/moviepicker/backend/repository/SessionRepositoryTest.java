@@ -29,14 +29,14 @@ public class SessionRepositoryTest {
     public void testSaveSessionAndAutoDefaults() {
         Session session = Session.builder()
                 .roomCode("ABCD12")
-                .hostName("Lanz")
+                .hostName("Alex")
                 .build();
 
         Session savedSession = sessionRepository.save(session);
 
         assertThat(savedSession.getId()).isNotNull();
         assertThat(savedSession.getRoomCode()).isEqualTo("ABCD12");
-        assertThat(savedSession.getHostName()).isEqualTo("Lanz");
+        assertThat(savedSession.getHostName()).isEqualTo("Alex");
         assertThat(savedSession.getMaxUsers()).isEqualTo(10); // Check default
         assertThat(savedSession.getMaxSuggestionsPerUser()).isEqualTo(5); // Check default
         assertThat(savedSession.getStatus()).isEqualTo(SessionStatus.WAITING); // Check default

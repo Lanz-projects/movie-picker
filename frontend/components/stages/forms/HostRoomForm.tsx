@@ -93,7 +93,7 @@ export function HostRoomForm({ onSubmit, isLoading = false }: HostRoomFormProps)
           Your Nickname
         </label>
         <Input
-          placeholder="e.g. Lanz, Sarah"
+          placeholder="e.g. Alex, Sarah"
           value={hostName}
           onChange={(e) => {
             setHostName(e.target.value);

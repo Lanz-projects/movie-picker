@@ -47,7 +47,7 @@ describe("SetupScreen Component", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /host a room/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /join with code/i })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/e\.g\. lanz, sarah/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/e\.g\. alex, sarah/i)).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /create cinema room/i })
     ).toBeInTheDocument();
@@ -71,11 +71,11 @@ describe("SetupScreen Component", () => {
     const mockSession: SessionResponse = {
       id: 1,
       roomCode: "MVE8",
-      hostName: "Lanz",
+      hostName: "Alex",
       status: "WAITING",
       maxUsers: 10,
       maxSuggestionsPerUser: 5,
-      users: [{ id: 10, displayName: "Lanz", isHost: true, joinedAt: "2026-08-14T00:00:00" }],
+      users: [{ id: 10, displayName: "Alex", isHost: true, joinedAt: "2026-08-14T00:00:00" }],
       createdAt: "2026-08-14T00:00:00",
     };
 
@@ -90,13 +90,13 @@ describe("SetupScreen Component", () => {
     expect(screen.getByText(/please enter your nickname\./i)).toBeInTheDocument();
 
     // Type nickname
-    const nameInput = screen.getByPlaceholderText(/e\.g\. lanz, sarah/i);
-    await user.type(nameInput, "Lanz");
+    const nameInput = screen.getByPlaceholderText(/e\.g\. alex, sarah/i);
+    await user.type(nameInput, "Alex");
 
     await user.click(submitButton);
 
     expect(api.createSession).toHaveBeenCalledWith({
-      hostName: "Lanz",
+      hostName: "Alex",
       maxUsers: 10,
       maxSuggestionsPerUser: 5,
     });
@@ -107,11 +107,11 @@ describe("SetupScreen Component", () => {
     const mockSession: SessionResponse = {
       id: 1,
       roomCode: "MVE8",
-      hostName: "Lanz",
+      hostName: "Alex",
       status: "WAITING",
       maxUsers: 11,
       maxSuggestionsPerUser: 4,
-      users: [{ id: 10, displayName: "Lanz", isHost: true, joinedAt: "2026-08-14T00:00:00" }],
+      users: [{ id: 10, displayName: "Alex", isHost: true, joinedAt: "2026-08-14T00:00:00" }],
       createdAt: "2026-08-14T00:00:00",
     };
 
@@ -127,14 +127,14 @@ describe("SetupScreen Component", () => {
     const decreaseMoviesBtn = screen.getByRole("button", { name: /decrease movies per player/i });
     await user.click(decreaseMoviesBtn);
 
-    const nameInput = screen.getByPlaceholderText(/e\.g\. lanz, sarah/i);
-    await user.type(nameInput, "Lanz");
+    const nameInput = screen.getByPlaceholderText(/e\.g\. alex, sarah/i);
+    await user.type(nameInput, "Alex");
 
     const submitButton = screen.getByRole("button", { name: /create cinema room/i });
     await user.click(submitButton);
 
     expect(api.createSession).toHaveBeenCalledWith({
-      hostName: "Lanz",
+      hostName: "Alex",
       maxUsers: 11,
       maxSuggestionsPerUser: 4,
     });
@@ -145,11 +145,11 @@ describe("SetupScreen Component", () => {
     const mockSession: SessionResponse = {
       id: 1,
       roomCode: "MVE8",
-      hostName: "Lanz",
+      hostName: "Alex",
       status: "WAITING",
       maxUsers: 16,
       maxSuggestionsPerUser: 8,
-      users: [{ id: 10, displayName: "Lanz", isHost: true, joinedAt: "2026-08-14T00:00:00" }],
+      users: [{ id: 10, displayName: "Alex", isHost: true, joinedAt: "2026-08-14T00:00:00" }],
       createdAt: "2026-08-14T00:00:00",
     };
 
@@ -165,14 +165,14 @@ describe("SetupScreen Component", () => {
     await user.clear(maxSuggestionsInput);
     await user.type(maxSuggestionsInput, "8");
 
-    const nameInput = screen.getByPlaceholderText(/e\.g\. lanz, sarah/i);
-    await user.type(nameInput, "Lanz");
+    const nameInput = screen.getByPlaceholderText(/e\.g\. alex, sarah/i);
+    await user.type(nameInput, "Alex");
 
     const submitButton = screen.getByRole("button", { name: /create cinema room/i });
     await user.click(submitButton);
 
     expect(api.createSession).toHaveBeenCalledWith({
-      hostName: "Lanz",
+      hostName: "Alex",
       maxUsers: 16,
       maxSuggestionsPerUser: 8,
     });
@@ -226,8 +226,8 @@ describe("SetupScreen Component", () => {
 
     renderSetupScreen();
 
-    const nameInput = screen.getByPlaceholderText(/e\.g\. lanz, sarah/i);
-    await user.type(nameInput, "Lanz");
+    const nameInput = screen.getByPlaceholderText(/e\.g\. alex, sarah/i);
+    await user.type(nameInput, "Alex");
 
     const submitButton = screen.getByRole("button", { name: /create cinema room/i });
     await user.click(submitButton);

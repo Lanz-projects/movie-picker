@@ -153,6 +153,10 @@ GEMINI_API_KEY=your_gemini_api_key_here
 
 `APP_ALLOWED_ORIGINS` controls which frontend origins may call the backend over REST or connect over WebSocket. The defaults allow the local frontend at `http://localhost:3000` and `http://127.0.0.1:3000`. If you change `FRONTEND_PORT` or host the frontend elsewhere, set the comma-separated list to its actual origin, for example `https://movies.example.com`. Each entry must contain the scheme, host, and optional port, with no path.
 
+For an HTTPS deployment, set `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_WS_URL` in `.env` to the public backend HTTPS URL and its `/ws` endpoint (for example `https://api.movies.example.com` and `https://api.movies.example.com/ws`), and set `APP_ALLOWED_ORIGINS` to the frontend HTTPS origin. These `NEXT_PUBLIC_*` values are embedded in the frontend at image build time, so rebuild the frontend after changing them (`docker compose build frontend && docker compose up -d frontend`). The localhost defaults are for local development only.
+
+The credentials in `.env.example` are local development defaults. Before exposing a deployment, replace `POSTGRES_PASSWORD` with a unique strong secret. Compose binds the published database port to `127.0.0.1` by default; set `POSTGRES_BIND_ADDRESS` only when remote host access is needed, and restrict it at the network firewall. In the `prod` profile, only `/actuator/health` is exposed by default; set `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` to explicitly expose additional endpoints. TLS termination and a production network/firewall policy must be provided by the deployment environment.
+
 ### Step 3: Start the Containers
 ```bash
 docker compose up -d
@@ -161,7 +165,7 @@ docker compose up -d
 ### Step 4: Access the Application
 - **Frontend UI**: [http://localhost:3000](http://localhost:3000)
 - **Backend REST & Actuator**: [http://localhost:8080/actuator/health](http://localhost:8080/actuator/health)
-- **PostgreSQL Database**: `localhost:5432` (defaults: `moviepicker` / `moviepicker_secret`; configurable in `.env`)
+- **PostgreSQL Database**: `localhost:5432` (local-development default credentials: `moviepicker` / `moviepicker_secret`; configurable in `.env`)
 
 ### Step 5: Stop the Containers
 ```bash
@@ -233,6 +237,7 @@ The following environment variables can be configured in `.env` or system enviro
 | `POSTGRES_DB` | `moviepicker` | PostgreSQL database name |
 | `POSTGRES_USER` | `moviepicker` | PostgreSQL username |
 | `POSTGRES_PASSWORD` | `moviepicker_secret` | PostgreSQL password |
+| `POSTGRES_BIND_ADDRESS` | `127.0.0.1` | Host address for the published PostgreSQL port; avoid exposing it to untrusted networks |
 | `POSTGRES_PORT` | `5432` | PostgreSQL host port |
 | `SPRING_PROFILES_ACTIVE` | `local` by default; `prod` in Compose | Backend database profile |
 | `DB_URL` | H2 in `local`; required in `prod` | Backend JDBC URL |
@@ -244,6 +249,7 @@ The following environment variables can be configured in `.env` or system enviro
 | `NEXT_PUBLIC_WS_URL` | `http://localhost:8080/ws` | Client-facing STOMP WebSocket URL |
 | `APP_ALLOWED_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Comma-separated frontend origins allowed for REST and WebSocket connections; use scheme, host, optional port, and no path |
 | `RATE_LIMIT_ENABLED` | `true` | Enables per-IP Token Bucket rate limiting |
+| `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` | `health` in `prod` | Spring Actuator endpoints exposed over HTTP in the production profile |
 
 ---
 
@@ -292,8 +298,8 @@ Session creation and joining return a `currentSessionToken` for the caller. Send
 ### Observability & Health (`/actuator`)
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/actuator/health` | Comprehensive application, database, and circuit breaker health |
-| `GET` | `/actuator/info` | Build and application metadata |
+| `GET` | `/actuator/health` | Overall health status only; component details are hidden |
+| `GET` | `/actuator/info` | Build and application metadata; exposed only when configured (also enabled in the local profile). Metrics use the same exposure setting. |
 
 ---
 

@@ -26,6 +26,7 @@ public class WebSocketEventListener {
     private final TaskScheduler taskScheduler;
 
     private static final long RECONNECT_GRACE_PERIOD_SECONDS = 5;
+    private static final String DISCONNECT_HANDLED_ATTRIBUTE = "presenceDisconnectHandled";
 
     public WebSocketEventListener(
             SessionService sessionService,
@@ -45,9 +46,18 @@ public class WebSocketEventListener {
             return;
         }
 
-        String roomCode = (String) sessionAttributes.get("roomCode");
-        Long userId = (Long) sessionAttributes.get("userId");
-        String displayName = (String) sessionAttributes.get("displayName");
+        String roomCode;
+        Long userId;
+        String displayName;
+        synchronized (sessionAttributes) {
+            if (Boolean.TRUE.equals(sessionAttributes.get(DISCONNECT_HANDLED_ATTRIBUTE))) {
+                return;
+            }
+            sessionAttributes.put(DISCONNECT_HANDLED_ATTRIBUTE, Boolean.TRUE);
+            roomCode = (String) sessionAttributes.get("roomCode");
+            userId = (Long) sessionAttributes.get("userId");
+            displayName = (String) sessionAttributes.get("displayName");
+        }
 
         if (roomCode != null && userId != null) {
             presenceService.userDisconnected(roomCode, userId);
