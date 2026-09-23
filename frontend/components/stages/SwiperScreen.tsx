@@ -147,7 +147,7 @@ export function SwiperScreen({
       maxWidth="md"
       className={cn("flex-1 flex flex-col items-center justify-center px-3 py-2 sm:py-6 sm:px-4", className)}
     >
-      <div className="flex flex-col items-center gap-3 sm:gap-4 w-full max-w-[420px] mx-auto animate-stage-in">
+      <div className="flex flex-col items-center gap-3 sm:gap-4 w-full max-w-105 mx-auto animate-stage-in">
         {isLoadingDeck ? (
           <div className="flex flex-col items-center justify-center p-12 gap-3 animate-fade-in text-center">
             <div className="relative flex h-10 w-10 items-center justify-center">
@@ -173,7 +173,7 @@ export function SwiperScreen({
               className="w-full shrink-0"
             />
 
-            <div className="relative w-full max-w-[360px] sm:max-w-[440px] h-[52vh] min-h-[340px] max-h-[460px] sm:h-[520px] sm:max-h-none flex items-center justify-center">
+            <div className="relative w-full max-w-90 sm:max-w-110 h-[52vh] min-h-85 max-h-115 sm:h-130 sm:max-h-none flex items-center justify-center">
               {currentIndex + 2 < totalMovies && (
                 <SwipeCard
                   key={`back-2-${movieDeck[currentIndex + 2].id}`}
