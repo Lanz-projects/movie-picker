@@ -67,7 +67,7 @@ flowchart TD
 - **Lobby Stage**: Host configures room parameters (max players, nomination limits), generates a unique 6-character room code, and manages participants with real-time kick/ban capabilities.
 - **Search & Nomination Stage**: Participants search the TMDB catalog or use the **Vibe Matcher** filter tool to curate nominations.
 - **AI Concierge ("I'm Lost")**: Multi-turn conversational recommendations powered by Google Gemini, returning structured suggestions that can be nominated directly.
-- **Tinder-Style Swiper Stage**: Participants vote on the aggregated movie deck using keyboard navigation (`A` for Skip, `D` for Like, `W` for Superlike) or touch swipe gestures.
+- **Tinder-Style Swiper Stage**: Participants vote on the aggregated movie deck using keyboard navigation (`A` for Skip, `D` for Like, `W` for Superlike) or touch swipe gestures. Voting resumes at the first unvoted movie after a reload, and rapid repeated input cannot submit multiple votes for the same card.
 - **Consensus & Winner Stage**: Instant weighted consensus scoring with podium rankings, vote breakdown statistics, and streaming provider availability.
 
 ### 2. Weighted Consensus Engine
