@@ -147,6 +147,18 @@ describe("SwiperScreen Stage Component", () => {
     });
   });
 
+  it("keeps the current card retryable and shows an error when vote persistence fails", async () => {
+    vi.mocked(api.castVote).mockRejectedValueOnce(new Error("Vote failed"));
+    const { user } = await renderSwiperScreen();
+
+    await user.click(screen.getByRole("button", { name: /^like/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Vote failed");
+    expect(screen.getByText("Movie 1 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "Fight Club" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^like/i })).toBeEnabled();
+  });
+
   it("opens movie details modal on clicking info button and closes on Close", async () => {
     const { user } = await renderSwiperScreen();
 

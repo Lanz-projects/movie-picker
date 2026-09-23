@@ -115,6 +115,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     readyUserIds: [],
   });
   const refreshWarningRef = React.useRef<string | null>(null);
+  const refreshRevisionRef = React.useRef(0);
+  const sessionRevisionRef = React.useRef(0);
+  const submissionRevisionRef = React.useRef(0);
+  const progressRevisionRef = React.useRef(0);
+  const invalidateRefreshes = React.useCallback(() => {
+    refreshRevisionRef.current += 1;
+  }, []);
 
   const dismissKickedNotice = React.useCallback(() => {
     clearSessionAuth();
@@ -265,9 +272,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [currentUser, session]);
 
   const handleResults = React.useCallback((incomingResults: SessionResultsResponse) => {
+    invalidateRefreshes();
     setResults(incomingResults);
     setStage("WINNER");
-  }, []);
+  }, [invalidateRefreshes]);
 
   const fetchConsensusResults = React.useCallback(async () => {
     if (!session?.roomCode) return;
@@ -290,6 +298,19 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const handleRoomEvent = React.useCallback(
     async (event: RoomProgressEvent) => {
+      if (
+        event.eventType === "STAGE_CHANGED" ||
+        (event.eventType === "USER_KICKED" &&
+          (event.kickedUserId ?? event.userId) === currentUser?.id)
+      ) {
+        invalidateRefreshes();
+      }
+      if (["USER_KICKED", "USER_JOINED", "USER_LEFT", "HOST_CHANGED"].includes(event.eventType)) {
+        sessionRevisionRef.current += 1;
+      }
+      if (event.eventType === "USER_KICKED") submissionRevisionRef.current += 1;
+      if (event.eventType === "DECK_SUBMITTED") submissionRevisionRef.current += 1;
+      if (event.progress) progressRevisionRef.current += 1;
       // 1. User kicked event
       if (event.eventType === "USER_KICKED") {
         const kickedId = event.kickedUserId ?? event.userId;
@@ -437,6 +458,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       currentUser,
       clearMyDeckSelection,
       fetchConsensusResults,
+      invalidateRefreshes,
     ]
   );
 
@@ -457,6 +479,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const createRoom = React.useCallback(
     async (hostName: string, maxUsers = 10, maxSuggestions = 5) => {
+      invalidateRefreshes();
       setIsLoading(true);
       setError(null);
       try {
@@ -476,6 +499,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
         const me = hostUser;
 
+        invalidateRefreshes();
         setSession(newSession);
         setCurrentUser(me);
         const sessionToken = newSession.currentSessionToken || me.sessionToken;
@@ -498,11 +522,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    []
+    [invalidateRefreshes]
   );
 
   const joinRoom = React.useCallback(
     async (roomCode: string, displayName: string) => {
+      invalidateRefreshes();
       setIsLoading(true);
       setError(null);
       try {
@@ -521,6 +546,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
         const me = joinedUser;
 
+        invalidateRefreshes();
         setSession(joinedSession);
         setCurrentUser(me);
         const sessionToken = joinedSession.currentSessionToken || me.sessionToken;
@@ -552,10 +578,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    []
+    [invalidateRefreshes]
   );
 
   const leaveRoom = React.useCallback(async () => {
+    invalidateRefreshes();
     if (!session || !currentUser) {
       clearSessionAuth();
       setSession(null);
@@ -571,6 +598,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Graceful exit
     } finally {
+      invalidateRefreshes();
       clearSessionAuth();
       stompService.disconnect();
       setSession(null);
@@ -583,10 +611,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setResults(null);
       setStage("SETUP");
     }
-  }, [session, currentUser, clearMyDeckSelection]);
+  }, [session, currentUser, clearMyDeckSelection, invalidateRefreshes]);
 
   const refreshSession = React.useCallback(async () => {
     if (!session?.roomCode) return;
+    const revision = ++refreshRevisionRef.current;
+    const sessionRevision = sessionRevisionRef.current;
+    const submissionRevision = submissionRevisionRef.current;
+    const progressRevision = progressRevisionRef.current;
+    const isCurrentRefresh = () => revision === refreshRevisionRef.current;
     let refreshFailed = false;
     const warnOnce = (area: string, err: unknown) => {
       refreshFailed = true;
@@ -597,7 +630,16 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     };
     try {
       const refreshed = await apiGetSession(session.roomCode);
-      setSession(refreshed);
+      if (!isCurrentRefresh()) return;
+      setSession((previous) =>
+        sessionRevision === sessionRevisionRef.current || !previous
+          ? refreshed
+          : {
+              ...refreshed,
+              users: previous.users,
+              hostName: previous.hostName,
+            }
+      );
 
       if (refreshed.status === "SUGGESTING") {
         if (stage !== "SEARCH") {
@@ -612,20 +654,23 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         }
         try {
           const movies = await apiGetSessionMovies(refreshed.id);
+          if (!isCurrentRefresh()) return;
           const readyIds = new Set<number>();
           movies.forEach((m) => {
             if (m.userId) readyIds.add(m.userId);
           });
-          if (currentUser?.id && readyIds.has(currentUser.id)) {
-            setHasSubmittedDeck(true);
-          } else {
-            setHasSubmittedDeck(false);
+          if (submissionRevision === submissionRevisionRef.current) {
+            if (currentUser?.id && readyIds.has(currentUser.id)) {
+              setHasSubmittedDeck(true);
+            } else {
+              setHasSubmittedDeck(false);
+            }
+            setSubmissionProgress({
+              submittedCount: readyIds.size,
+              totalCount: refreshed.users ? refreshed.users.length : (session?.users?.length || 1),
+              readyUserIds: Array.from(readyIds),
+            });
           }
-          setSubmissionProgress({
-            submittedCount: readyIds.size,
-            totalCount: refreshed.users ? refreshed.users.length : (session?.users?.length || 1),
-            readyUserIds: Array.from(readyIds),
-          });
         } catch (err) {
           warnOnce("nomination progress", err);
         }
@@ -635,9 +680,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         }
         try {
           const movies = await apiGetSessionMovies(refreshed.id);
+          if (!isCurrentRefresh()) return;
           setMovieDeck(deduplicateMovieDeck(movies));
           const initialProgress = await apiGetProgress(refreshed.roomCode);
-          setProgress(initialProgress);
+          if (!isCurrentRefresh()) return;
+          if (progressRevision === progressRevisionRef.current) setProgress(initialProgress);
         } catch (err) {
           warnOnce("voting data", err);
         }
@@ -655,13 +702,27 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           setStage("LOBBY");
         }
       } else if (refreshed.status === "COMPLETED" && stage !== "WINNER") {
-        fetchConsensusResults();
+        try {
+          const data = await apiGetResultsByRoomCode(refreshed.roomCode);
+          if (!isCurrentRefresh()) return;
+          setResults(data);
+          setStage("WINNER");
+        } catch {
+          try {
+            const data = await apiCalculateResults(refreshed.id);
+            if (!isCurrentRefresh()) return;
+            setResults(data);
+            setStage("WINNER");
+          } catch (err: unknown) {
+            warnOnce("consensus results", err);
+          }
+        }
       }
       if (!refreshFailed) refreshWarningRef.current = null;
     } catch (err) {
       warnOnce("session", err);
     }
-  }, [session, stage, currentUser, fetchConsensusResults, clearMyDeckSelection]);
+  }, [session, stage, currentUser, clearMyDeckSelection]);
 
   React.useEffect(() => {
     refreshSessionRef.current = refreshSession;
@@ -705,10 +766,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const advanceToSearch = React.useCallback(async () => {
     if (!session) return;
+    invalidateRefreshes();
     setIsLoading(true);
     setError(null);
     try {
       const updated = await apiUpdateStatus(session.roomCode, "SUGGESTING");
+      invalidateRefreshes();
       setSession(updated);
       setMovieDeck([]);
       clearMyDeckSelection();
@@ -724,10 +787,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [session, clearMyDeckSelection]);
+  }, [session, clearMyDeckSelection, invalidateRefreshes]);
 
   const submitMyDeck = React.useCallback(async () => {
     if (!session || !currentUser) return;
+    submissionRevisionRef.current += 1;
     if (myDeckSelection.length === 0) {
       setError("Please select at least 1 movie to submit.");
       return;
@@ -740,6 +804,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         userId: currentUser.id,
         movies: myDeckSelection,
       });
+      submissionRevisionRef.current += 1;
       setHasSubmittedDeck(true);
       setSubmissionProgress((prev) => ({
         submittedCount: prev.readyUserIds.includes(currentUser.id)
@@ -759,6 +824,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const startVotingDeck = React.useCallback(async () => {
     if (!session) return;
+    invalidateRefreshes();
     setIsLoading(true);
     setError(null);
     try {
@@ -767,6 +833,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         apiGetSessionMovies(session.id),
         apiGetProgress(session.roomCode),
       ]);
+      invalidateRefreshes();
       setSession(updated);
       setMovieDeck(deduplicateMovieDeck(movies));
       setProgress(initialProgress);
@@ -779,31 +846,28 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [session]);
+  }, [session, invalidateRefreshes]);
 
   const castSwipeVote = React.useCallback(
     async (movieSuggestionId: number, voteType: VoteType) => {
-      if (!session || !currentUser) return;
-
-      const payload = {
-        roomCode: session.roomCode.trim(),
-        userId: currentUser.id,
-        movieSuggestionId,
-        voteType,
-      };
+      if (!session || !currentUser) {
+        const err = new Error("Join a room before voting.");
+        setError(err.message);
+        throw err;
+      }
+      progressRevisionRef.current += 1;
+      setError(null);
 
       try {
-        if (stompService.isConnected()) {
-          stompService.publishVote(payload);
-        } else {
-          await apiCastVote(session.id, {
-            userId: currentUser.id,
-            movieSuggestionId,
-            voteType,
-          });
-        }
+        await apiCastVote(session.id, {
+          userId: currentUser.id,
+          movieSuggestionId,
+          voteType,
+        });
+        progressRevisionRef.current += 1;
       } catch (err: unknown) {
-        console.error("[SessionContext] Failed to cast swipe vote:", err);
+        setError(err instanceof Error ? err.message : "Failed to cast vote.");
+        throw err;
       }
     },
     [session, currentUser]
@@ -811,10 +875,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const playAgain = React.useCallback(async () => {
     if (!session) return;
+    invalidateRefreshes();
     setIsLoading(true);
     setError(null);
     try {
       const updated = await apiUpdateStatus(session.roomCode, "SUGGESTING");
+      invalidateRefreshes();
       setSession(updated);
       setMovieDeck([]);
       clearMyDeckSelection();
@@ -831,14 +897,16 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [session, currentUser, clearMyDeckSelection]);
+  }, [session, currentUser, clearMyDeckSelection, invalidateRefreshes]);
 
   const resetToLobby = React.useCallback(async () => {
     if (!session) return;
+    invalidateRefreshes();
     setIsLoading(true);
     setError(null);
     try {
       const updated = await apiUpdateStatus(session.roomCode, "WAITING");
+      invalidateRefreshes();
       setSession(updated);
       setMovieDeck([]);
       clearMyDeckSelection();
@@ -853,16 +921,18 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [session, currentUser, clearMyDeckSelection]);
+  }, [session, currentUser, clearMyDeckSelection, invalidateRefreshes]);
 
   const kickUser = React.useCallback(
     async (targetUserId: number, banPermanently?: boolean) => {
       if (!session?.roomCode || !currentUser?.id) return;
+      sessionRevisionRef.current += 1;
       setIsLoading(true);
       setError(null);
       try {
         const isPermanent = banPermanently === true;
         await apiKickUser(session.roomCode, currentUser.id, targetUserId, isPermanent);
+        sessionRevisionRef.current += 1;
         setSession((prev) => {
           if (!prev) return prev;
           return {

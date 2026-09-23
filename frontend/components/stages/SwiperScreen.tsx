@@ -29,6 +29,7 @@ export function SwiperScreen({
     session,
     progress,
     castSwipeVote,
+    error,
   } = useSession();
 
   const roomCode = session?.roomCode || "";
@@ -64,7 +65,7 @@ export function SwiperScreen({
   }, [currentIndex, movieDeck]);
 
   const handleVote = React.useCallback(
-    (voteType: VoteType) => {
+    async (voteType: VoteType) => {
       if (isFinished || !currentMovie || isProcessingVote) return;
 
       if (voteType === "PASS") {
@@ -76,12 +77,16 @@ export function SwiperScreen({
       }
 
       setIsProcessingVote(true);
-      setExitDirection(voteType);
-
-      castSwipeVote(currentMovie.id, voteType);
-      if (roomCode && userId) {
-        saveVotedSuggestionId(roomCode, userId, currentMovie.id);
+      try {
+        await castSwipeVote(currentMovie.id, voteType);
+      } catch {
+        setExitDirection(null);
+        setIsProcessingVote(false);
+        return;
       }
+
+      if (roomCode && userId) saveVotedSuggestionId(roomCode, userId, currentMovie.id);
+      setExitDirection(voteType);
 
       if (animationDurationMs === 0) {
         setCurrentIndex((prev) => prev + 1);
@@ -209,6 +214,11 @@ export function SwiperScreen({
               disabled={isProcessingVote}
               className="w-full shrink-0"
             />
+            {error && (
+              <p role="alert" className="text-center text-sm text-brand-coral">
+                {error}
+              </p>
+            )}
           </>
         )}
       </div>

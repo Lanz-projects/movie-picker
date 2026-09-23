@@ -265,7 +265,7 @@ describe("SessionContext & useSession Hook", () => {
     expect(result.current.myDeckSelection).toHaveLength(0);
   });
 
-  it("castSwipeVote publishes to WebSocket /app/vote", async () => {
+  it("castSwipeVote persists through REST even when WebSocket is connected", async () => {
     const mockSession: SessionResponse = {
       id: 1,
       roomCode: "MVE8",
@@ -289,12 +289,150 @@ describe("SessionContext & useSession Hook", () => {
       await result.current.castSwipeVote(100, "SUPERLIKE");
     });
 
-    expect(stompService.publishVote).toHaveBeenCalledWith({
-      roomCode: "MVE8",
+    expect(api.castVote).toHaveBeenCalledWith(1, {
       userId: 10,
       movieSuggestionId: 100,
       voteType: "SUPERLIKE",
     });
+    expect(stompService.publishVote).not.toHaveBeenCalled();
+  });
+
+  it("rejects voting when the session identity is missing", async () => {
+    const { result } = renderHook(() => useSession(), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.castSwipeVote(100, "LIKE")).rejects.toThrow(
+        "Join a room before voting."
+      );
+    });
+
+    expect(result.current.error).toBe("Join a room before voting.");
+  });
+
+  it("keeps the newest refresh response when an older request resolves later", async () => {
+    const mockSession: SessionResponse = {
+      id: 1,
+      roomCode: "MVE8",
+      hostName: "Alice",
+      status: "WAITING",
+      maxUsers: 10,
+      maxSuggestionsPerUser: 5,
+      users: [{ id: 10, displayName: "Alice", joinedAt: "2026-08-14T00:00:00" }],
+      createdAt: "2026-08-14T00:00:00",
+    };
+    let resolveOlder!: (session: SessionResponse) => void;
+    let resolveNewer!: (session: SessionResponse) => void;
+    const olderResponse = new Promise<SessionResponse>((resolve) => { resolveOlder = resolve; });
+    const newerResponse = new Promise<SessionResponse>((resolve) => { resolveNewer = resolve; });
+
+    vi.mocked(api.createSession).mockResolvedValue(mockSession);
+    vi.mocked(api.getSessionByRoomCode)
+      .mockImplementationOnce(() => olderResponse)
+      .mockImplementationOnce(() => newerResponse);
+    vi.mocked(api.getSessionMovies).mockResolvedValue([]);
+
+    const { result } = renderHook(() => useSession(), { wrapper });
+    await act(async () => result.current.createRoom("Alice"));
+
+    let olderRefresh!: Promise<void>;
+    let newerRefresh!: Promise<void>;
+    act(() => { olderRefresh = result.current.refreshSession(); });
+    act(() => { newerRefresh = result.current.refreshSession(); });
+
+    await act(async () => {
+      resolveNewer({ ...mockSession, status: "SUGGESTING" });
+      await newerRefresh;
+    });
+    await act(async () => {
+      resolveOlder(mockSession);
+      await olderRefresh;
+    });
+
+    expect(result.current.session?.status).toBe("SUGGESTING");
+    expect(result.current.stage).toBe("SEARCH");
+  });
+
+  it("ignores refresh data started during a stage change that later succeeds", async () => {
+    const waitingSession: SessionResponse = {
+      id: 1,
+      roomCode: "MVE8",
+      hostName: "Alice",
+      status: "WAITING",
+      maxUsers: 10,
+      maxSuggestionsPerUser: 5,
+      users: [{ id: 10, displayName: "Alice", joinedAt: "2026-08-14T00:00:00" }],
+      createdAt: "2026-08-14T00:00:00",
+    };
+    const suggestingSession = { ...waitingSession, status: "SUGGESTING" as const };
+    let resolveAction!: (session: SessionResponse) => void;
+    let resolveRefresh!: (session: SessionResponse) => void;
+    const actionResponse = new Promise<SessionResponse>((resolve) => { resolveAction = resolve; });
+    const refreshResponse = new Promise<SessionResponse>((resolve) => { resolveRefresh = resolve; });
+    vi.mocked(api.createSession).mockResolvedValue(waitingSession);
+    vi.mocked(api.updateSessionStatus).mockImplementation(() => actionResponse);
+    vi.mocked(api.getSessionByRoomCode).mockImplementation(() => refreshResponse);
+
+    const { result } = renderHook(() => useSession(), { wrapper });
+    await act(async () => result.current.createRoom("Alice"));
+
+    let action!: Promise<void>;
+    let refresh!: Promise<void>;
+    act(() => { action = result.current.advanceToSearch(); });
+    act(() => { refresh = result.current.refreshSession(); });
+    await act(async () => {
+      resolveAction(suggestingSession);
+      await action;
+    });
+    await act(async () => {
+      resolveRefresh(waitingSession);
+      await refresh;
+    });
+
+    expect(result.current.session?.status).toBe("SUGGESTING");
+    expect(result.current.stage).toBe("SEARCH");
+  });
+
+  it("ignores an in-flight refresh after a newer room stage event", async () => {
+    let roomProgressHandler: ((event: RoomProgressEvent) => void) | null = null;
+    vi.mocked(stompService.subscribeToRoom).mockImplementation((_roomCode, callback) => {
+      roomProgressHandler = callback;
+      return vi.fn();
+    });
+    const mockSession: SessionResponse = {
+      id: 1,
+      roomCode: "MVE8",
+      hostName: "Alice",
+      status: "WAITING",
+      maxUsers: 10,
+      maxSuggestionsPerUser: 5,
+      users: [{ id: 10, displayName: "Alice", joinedAt: "2026-08-14T00:00:00" }],
+      createdAt: "2026-08-14T00:00:00",
+    };
+    let resolveRefresh!: (session: SessionResponse) => void;
+    const refreshResponse = new Promise<SessionResponse>((resolve) => { resolveRefresh = resolve; });
+    vi.mocked(api.createSession).mockResolvedValue(mockSession);
+    vi.mocked(api.getSessionByRoomCode).mockImplementation(() => refreshResponse);
+
+    const { result } = renderHook(() => useSession(), { wrapper });
+    await act(async () => result.current.createRoom("Alice"));
+
+    let refresh!: Promise<void>;
+    act(() => { refresh = result.current.refreshSession(); });
+    act(() => {
+      roomProgressHandler?.({
+        eventType: "STAGE_CHANGED",
+        roomCode: "MVE8",
+        sessionStatus: "SUGGESTING",
+        users: mockSession.users,
+      });
+    });
+    await act(async () => {
+      resolveRefresh(mockSession);
+      await refresh;
+    });
+
+    expect(result.current.stage).toBe("SEARCH");
+    expect(result.current.session?.status).toBe("SUGGESTING");
   });
 
   it("updates progress when room progress event arrives over WebSocket", async () => {
@@ -905,6 +1043,78 @@ describe("SessionContext & useSession Hook", () => {
     expect(result.current.submissionProgress.submittedCount).toBe(2);
     expect(result.current.submissionProgress.readyUserIds).toContain(11);
     expect(result.current.hasSubmittedDeck).toBe(true);
+  });
+
+  it("does not let an in-flight nomination refresh restore a kicked user's submission", async () => {
+    let roomHandler: ((event: RoomProgressEvent) => void) | null = null;
+    vi.mocked(stompService.subscribeToRoom).mockImplementation((_roomCode, callback) => {
+      roomHandler = callback;
+      return vi.fn();
+    });
+    const mockSession: SessionResponse = {
+      id: 1,
+      roomCode: "MVE8",
+      hostName: "Alice",
+      status: "SUGGESTING",
+      maxUsers: 10,
+      maxSuggestionsPerUser: 5,
+      users: [
+        { id: 10, displayName: "Alice", joinedAt: "2026-08-14T00:00:00" },
+        { id: 11, displayName: "Bob", joinedAt: "2026-08-14T00:01:00" },
+      ],
+      createdAt: "2026-08-14T00:00:00",
+    };
+    let resolveMovies!: (movies: Awaited<ReturnType<typeof api.getSessionMovies>>) => void;
+    const moviesResponse = new Promise<Awaited<ReturnType<typeof api.getSessionMovies>>>(
+      (resolve) => { resolveMovies = resolve; }
+    );
+    vi.mocked(api.joinSession).mockResolvedValue(mockSession);
+    vi.mocked(api.getSessionByRoomCode).mockResolvedValue(mockSession);
+    vi.mocked(api.getSessionMovies).mockImplementation(() => moviesResponse);
+
+    const { result } = renderHook(() => useSession(), { wrapper });
+    await act(async () => result.current.joinRoom("MVE8", "Alice"));
+    await act(async () => {
+      roomHandler?.({
+        eventType: "DECK_SUBMITTED",
+        roomCode: "MVE8",
+        userId: 10,
+        submittedUserCount: 1,
+        totalUserCount: 2,
+      });
+      roomHandler?.({
+        eventType: "DECK_SUBMITTED",
+        roomCode: "MVE8",
+        userId: 11,
+        submittedUserCount: 2,
+        totalUserCount: 2,
+      });
+    });
+
+    let refresh!: Promise<void>;
+    act(() => { refresh = result.current.refreshSession(); });
+    await waitFor(() => expect(api.getSessionMovies).toHaveBeenCalled());
+    await act(async () => {
+      roomHandler?.({
+        eventType: "USER_KICKED",
+        roomCode: "MVE8",
+        kickedUserId: 11,
+        users: [mockSession.users[0]],
+      });
+    });
+    await act(async () => {
+      resolveMovies([
+        { id: 1, tmdbId: 101, title: "Movie", overview: "", posterPath: "", releaseYear: 2000, userId: 10, userDisplayName: "Alice", suggestedAt: "2026-08-14T00:00:00" },
+        { id: 2, tmdbId: 102, title: "Movie 2", overview: "", posterPath: "", releaseYear: 2001, userId: 11, userDisplayName: "Bob", suggestedAt: "2026-08-14T00:00:00" },
+      ]);
+      await refresh;
+    });
+
+    expect(result.current.submissionProgress).toEqual({
+      submittedCount: 1,
+      totalCount: 1,
+      readyUserIds: [10],
+    });
   });
 
   it("kickUser calls api.kickUser and removes user from session state", async () => {
