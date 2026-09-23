@@ -24,6 +24,7 @@ import java.util.Set;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -79,6 +80,7 @@ public class AiRecommendationControllerTest {
                 .build();
 
         mockMvc.perform(post("/api/v1/sessions/ROOM12/ai/recommendations")
+                        .header("X-Session-Token", "user-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -134,6 +136,20 @@ public class AiRecommendationControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isUnauthorized());
+        verifyNoInteractions(aiRecommendationService);
+    }
+
+    @Test
+    public void testGetRoomRecommendations_MissingTokenReturnsUnauthorized() throws Exception {
+        when(sessionSecurityService.validateUserToken("ROOM12", null, null))
+                .thenThrow(new UnauthorizedException("Missing authentication token"));
+
+        AiRecommendationRequest request = AiRecommendationRequest.builder().prompt("comedy").build();
+        mockMvc.perform(post("/api/v1/sessions/ROOM12/ai/recommendations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(aiRecommendationService);
     }
 
     @Test
@@ -198,6 +214,7 @@ public class AiRecommendationControllerTest {
                 .build();
 
         mockMvc.perform(post("/api/v1/sessions/NONEXIST/ai/recommendations")
+                        .header("X-Session-Token", "user-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound());
@@ -228,6 +245,7 @@ public class AiRecommendationControllerTest {
                 .build();
 
         mockMvc.perform(post("/api/v1/sessions/ROOM12/ai/recommendations")
+                        .header("X-Session-Token", "user-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk());

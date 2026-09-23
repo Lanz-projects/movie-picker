@@ -1,6 +1,7 @@
 package com.moviepicker.backend.controller;
 
 import com.moviepicker.backend.dto.SessionResultsResponse;
+import com.moviepicker.backend.security.auth.SessionSecurityService;
 import com.moviepicker.backend.service.ConsensusService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,16 +17,23 @@ public class ConsensusController {
 
     private final ConsensusService consensusService;
     private final SimpMessagingTemplate messagingTemplate;
+    private final SessionSecurityService sessionSecurityService;
 
     @PostMapping("/{sessionId}/calculate")
-    public ResponseEntity<SessionResultsResponse> calculateResults(@PathVariable Long sessionId) {
+    public ResponseEntity<SessionResultsResponse> calculateResults(
+            @PathVariable Long sessionId,
+            @RequestHeader(value = "X-Session-Token", required = false) String sessionToken) {
+        sessionSecurityService.validateUserTokenBySessionId(sessionId, null, sessionToken);
         SessionResultsResponse response = consensusService.calculateResults(sessionId);
         broadcastResults(response);
         return ResponseEntity.ok(response);
     }
 
     @PostMapping("/room/{roomCode}/calculate")
-    public ResponseEntity<SessionResultsResponse> calculateResultsByRoomCode(@PathVariable String roomCode) {
+    public ResponseEntity<SessionResultsResponse> calculateResultsByRoomCode(
+            @PathVariable String roomCode,
+            @RequestHeader(value = "X-Session-Token", required = false) String sessionToken) {
+        sessionSecurityService.validateUserToken(roomCode, null, sessionToken);
         SessionResultsResponse response = consensusService.calculateResultsByRoomCode(roomCode);
         broadcastResults(response);
         return ResponseEntity.ok(response);

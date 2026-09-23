@@ -9,7 +9,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,9 +26,7 @@ public class MovieSubmissionController {
             @PathVariable Long sessionId,
             @RequestHeader(value = "X-Session-Token", required = false) String sessionToken,
             @Valid @RequestBody SubmitMoviesRequest request) {
-        if (StringUtils.hasText(sessionToken)) {
-            sessionSecurityService.validateUserTokenBySessionId(sessionId, request.getUserId(), sessionToken);
-        }
+        sessionSecurityService.validateUserTokenBySessionId(sessionId, request.getUserId(), sessionToken);
         List<MovieSuggestionResponse> response = movieSubmissionService.submitMovies(sessionId, request);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }
@@ -44,9 +41,7 @@ public class MovieSubmissionController {
     public ResponseEntity<SessionResponse> startVoting(
             @PathVariable Long sessionId,
             @RequestHeader(value = "X-Session-Token", required = false) String sessionToken) {
-        if (StringUtils.hasText(sessionToken)) {
-            sessionSecurityService.validateHostTokenBySessionId(sessionId, sessionToken);
-        }
+        sessionSecurityService.validateHostTokenBySessionId(sessionId, sessionToken);
         SessionResponse response = movieSubmissionService.startVoting(sessionId);
         return ResponseEntity.ok(response);
     }

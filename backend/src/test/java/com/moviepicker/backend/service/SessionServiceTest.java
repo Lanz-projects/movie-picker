@@ -111,6 +111,7 @@ public class SessionServiceTest {
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> {
             User u = invocation.getArgument(0);
             u.setId(10L);
+            u.setSessionToken("host-secret-token");
             return u;
         });
         when(userRepository.findBySessionId(1L)).thenReturn(List.of(hostUser));
@@ -122,6 +123,7 @@ public class SessionServiceTest {
         assertThat(response.getHostName()).isEqualTo("Alice");
         assertThat(response.getUsers()).hasSize(1);
         assertThat(response.getUsers().get(0).getDisplayName()).isEqualTo("Alice");
+        assertThat(response.getCurrentSessionToken()).isEqualTo("host-secret-token");
 
         verify(sessionRepository, times(1)).save(any(Session.class));
         verify(userRepository, times(1)).save(any(User.class));
@@ -137,6 +139,7 @@ public class SessionServiceTest {
         assertThat(response).isNotNull();
         assertThat(response.getRoomCode()).isEqualTo("ROOM12");
         assertThat(response.getUsers()).hasSize(1);
+        assertThat(response.getCurrentSessionToken()).isNull();
     }
 
     @Test
@@ -159,6 +162,7 @@ public class SessionServiceTest {
                 .id(11L)
                 .session(sampleSession)
                 .displayName("Bob")
+                .sessionToken("bob-secret-token")
                 .joinedAt(LocalDateTime.now())
                 .build();
 
@@ -172,6 +176,7 @@ public class SessionServiceTest {
 
         assertThat(response).isNotNull();
         assertThat(response.getUsers()).hasSize(2);
+        assertThat(response.getCurrentSessionToken()).isEqualTo("bob-secret-token");
         verify(userRepository, times(1)).save(any(User.class));
     }
 

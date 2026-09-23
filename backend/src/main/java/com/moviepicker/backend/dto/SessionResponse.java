@@ -3,6 +3,7 @@ package com.moviepicker.backend.dto;
 import com.moviepicker.backend.model.Session;
 import com.moviepicker.backend.model.SessionStatus;
 import com.moviepicker.backend.model.User;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -25,6 +26,7 @@ public class SessionResponse {
     private Integer maxSuggestionsPerUser;
     private SessionStatus status;
     private LocalDateTime createdAt;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private String currentSessionToken;
     @Builder.Default
     private List<UserResponse> users = new ArrayList<>();

@@ -1,6 +1,7 @@
 import { Client, type IMessage, type StompSubscription } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
 import type { RoomProgressEvent, SessionResultsResponse, VoteMessageDto } from "@/types";
+import { loadSessionAuth } from "@/lib/storage/sessionStorage";
 
 export function getWebSocketUrl(): string {
   if (process.env.NEXT_PUBLIC_WS_URL) {
@@ -158,8 +159,10 @@ export class StompClientService {
     }
 
     try {
+      const sessionToken = loadSessionAuth()?.sessionToken;
       this.client.publish({
         destination: "/app/vote",
+        headers: sessionToken ? { "X-Session-Token": sessionToken } : {},
         body: JSON.stringify(payload),
       });
     } catch (err) {
@@ -174,8 +177,10 @@ export class StompClientService {
     }
 
     try {
+      const sessionToken = loadSessionAuth()?.sessionToken;
       this.client.publish({
         destination: "/app/room/register",
+        headers: sessionToken ? { "X-Session-Token": sessionToken } : {},
         body: JSON.stringify({
           roomCode: roomCode.trim(),
           userId,

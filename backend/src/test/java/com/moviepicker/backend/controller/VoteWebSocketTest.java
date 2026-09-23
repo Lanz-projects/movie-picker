@@ -141,7 +141,10 @@ public class VoteWebSocketTest {
                 .voteType(VoteType.YES)
                 .build();
 
-        stompSession.send("/app/vote", voteMessage);
+        StompHeaders voteHeaders = new StompHeaders();
+        voteHeaders.setDestination("/app/vote");
+        voteHeaders.add("X-Session-Token", testUser.getSessionToken());
+        stompSession.send(voteHeaders, voteMessage);
 
         RoomProgressEvent receivedEvent = eventFuture.get(5, TimeUnit.SECONDS);
 

@@ -3,6 +3,8 @@ package com.moviepicker.backend.controller;
 import com.moviepicker.backend.dto.ScoredMovieDto;
 import com.moviepicker.backend.dto.SessionResultsResponse;
 import com.moviepicker.backend.exception.GlobalExceptionHandler;
+import com.moviepicker.backend.exception.UnauthorizedException;
+import com.moviepicker.backend.security.auth.SessionSecurityService;
 import com.moviepicker.backend.service.ConsensusService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -29,6 +32,9 @@ public class ConsensusControllerTest {
 
     @MockitoBean
     private ConsensusService consensusService;
+
+    @MockitoBean
+    private SessionSecurityService sessionSecurityService;
 
     @MockitoBean
     private org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
@@ -60,7 +66,7 @@ public class ConsensusControllerTest {
 
         when(consensusService.calculateResults(1L)).thenReturn(response);
 
-        mockMvc.perform(post("/api/sessions/1/calculate"))
+        mockMvc.perform(post("/api/sessions/1/calculate").header("X-Session-Token", "member-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roomCode").value("WINNER"))
                 .andExpect(jsonPath("$.winner.title").value("Fight Club"))
@@ -124,9 +130,19 @@ public class ConsensusControllerTest {
 
         when(consensusService.calculateResults(1L)).thenReturn(response);
 
-        mockMvc.perform(post("/api/v1/sessions/1/calculate"))
+        mockMvc.perform(post("/api/v1/sessions/1/calculate").header("X-Session-Token", "member-token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roomCode").value("WINNER"))
                 .andExpect(jsonPath("$.winner.title").value("Fight Club"));
+    }
+
+    @Test
+    public void testCalculateResults_MissingTokenReturnsUnauthorized() throws Exception {
+        when(sessionSecurityService.validateUserTokenBySessionId(1L, null, null))
+                .thenThrow(new UnauthorizedException("Missing authentication token"));
+
+        mockMvc.perform(post("/api/sessions/1/calculate"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(consensusService, messagingTemplate);
     }
 }

@@ -23,6 +23,8 @@ The backend service is responsible for session lifecycle management, real-time p
 - **Security**: Per-IP Token Bucket Rate Limiting, Session Token Validation
 - **Build System**: Maven 3.9 (with Maven Wrapper `./mvnw`)
 
+Create and join responses include the caller's `currentSessionToken`. Protected room-mutating REST actions require it in `X-Session-Token`; STOMP `SEND` frames to `/app/vote` and `/app/room/register` require it as a native `X-Session-Token` header. Public `GET` endpoints and room topic subscriptions remain accessible without a token.
+
 ---
 
 ## Package Structure

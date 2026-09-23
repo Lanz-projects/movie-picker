@@ -1,6 +1,8 @@
 package com.moviepicker.backend.controller;
 
 import com.moviepicker.backend.dto.UserPresenceDto;
+import com.moviepicker.backend.model.User;
+import com.moviepicker.backend.security.auth.SessionSecurityService;
 import com.moviepicker.backend.service.WebSocketPresenceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -18,19 +20,23 @@ import java.util.Map;
 public class WebSocketPresenceController {
 
     private final WebSocketPresenceService presenceService;
+    private final SessionSecurityService sessionSecurityService;
 
     @MessageMapping("/room/register")
     public void registerPresence(@Valid @Payload UserPresenceDto presence, SimpMessageHeaderAccessor headerAccessor) {
+        User user = sessionSecurityService.validateUserToken(
+                presence.getRoomCode(), presence.getUserId(), headerAccessor.getFirstNativeHeader("X-Session-Token"));
+        String roomCode = user.getSession().getRoomCode().trim();
+        String displayName = user.getDisplayName().trim();
         Map<String, Object> sessionAttributes = headerAccessor.getSessionAttributes();
         if (sessionAttributes != null) {
-            sessionAttributes.put("roomCode", presence.getRoomCode().trim());
-            sessionAttributes.put("userId", presence.getUserId());
-            sessionAttributes.put("displayName", presence.getDisplayName().trim());
-
-            presenceService.userConnected(presence.getRoomCode(), presence.getUserId());
+            sessionAttributes.put("roomCode", roomCode);
+            sessionAttributes.put("userId", user.getId());
+            sessionAttributes.put("displayName", displayName);
 
             log.info("Registered WebSocket presence: user '{}' (id={}) in room '{}' (sessionId={})",
-                    presence.getDisplayName(), presence.getUserId(), presence.getRoomCode(), headerAccessor.getSessionId());
+                    displayName, user.getId(), roomCode, headerAccessor.getSessionId());
         }
+        presenceService.userConnected(roomCode, user.getId());
     }
 }

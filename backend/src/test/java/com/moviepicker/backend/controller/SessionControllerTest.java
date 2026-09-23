@@ -6,6 +6,7 @@ import com.moviepicker.backend.dto.*;
 import com.moviepicker.backend.exception.DuplicateDisplayNameException;
 import com.moviepicker.backend.exception.GlobalExceptionHandler;
 import com.moviepicker.backend.exception.ResourceNotFoundException;
+import com.moviepicker.backend.exception.UnauthorizedException;
 import com.moviepicker.backend.model.SessionStatus;
 import com.moviepicker.backend.service.SessionService;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +25,8 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -54,6 +57,7 @@ public class SessionControllerTest {
         UserResponse hostUser = UserResponse.builder()
                 .id(1L)
                 .displayName("Alice")
+                .sessionToken("member-secret-token")
                 .joinedAt(LocalDateTime.now())
                 .build();
 
@@ -71,6 +75,7 @@ public class SessionControllerTest {
 
     @Test
     public void testCreateSession_Returns201Created() throws Exception {
+        sampleResponse.setCurrentSessionToken("caller-secret-token");
         CreateSessionRequest request = CreateSessionRequest.builder()
                 .hostName("Alice")
                 .maxUsers(10)
@@ -84,6 +89,7 @@ public class SessionControllerTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.roomCode").value("ROOM99"))
+                .andExpect(jsonPath("$.currentSessionToken").value("caller-secret-token"))
                 .andExpect(jsonPath("$.hostName").value("Alice"))
                 .andExpect(jsonPath("$.users[0].displayName").value("Alice"));
     }
@@ -110,7 +116,9 @@ public class SessionControllerTest {
         mockMvc.perform(get("/api/sessions/ROOM99"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roomCode").value("ROOM99"))
-                .andExpect(jsonPath("$.hostName").value("Alice"));
+                .andExpect(jsonPath("$.hostName").value("Alice"))
+                .andExpect(jsonPath("$.users[0].sessionToken").doesNotExist())
+                .andExpect(jsonPath("$.currentSessionToken").doesNotExist());
     }
 
     @Test
@@ -126,6 +134,7 @@ public class SessionControllerTest {
 
     @Test
     public void testJoinSession_Returns200OK() throws Exception {
+        sampleResponse.setCurrentSessionToken("caller-secret-token");
         JoinSessionRequest request = JoinSessionRequest.builder()
                 .roomCode("ROOM99")
                 .displayName("Bob")
@@ -137,7 +146,8 @@ public class SessionControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.roomCode").value("ROOM99"));
+                .andExpect(jsonPath("$.roomCode").value("ROOM99"))
+                .andExpect(jsonPath("$.currentSessionToken").value("caller-secret-token"));
     }
 
     @Test
@@ -169,6 +179,7 @@ public class SessionControllerTest {
                 .thenReturn(sampleResponse);
 
         mockMvc.perform(patch("/api/sessions/ROOM99/status")
+                        .header("X-Session-Token", "valid-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -191,6 +202,7 @@ public class SessionControllerTest {
         when(sessionService.leaveSession(eq(100L), any(LeaveSessionRequest.class))).thenReturn(leaveResponse);
 
         mockMvc.perform(post("/api/sessions/100/leave")
+                        .header("X-Session-Token", "valid-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -215,6 +227,7 @@ public class SessionControllerTest {
         when(sessionService.leaveSessionByRoomCode(eq("ROOM99"), any(LeaveSessionRequest.class))).thenReturn(leaveResponse);
 
         mockMvc.perform(post("/api/sessions/room/ROOM99/leave")
+                        .header("X-Session-Token", "valid-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -241,6 +254,7 @@ public class SessionControllerTest {
         when(sessionService.kickUser(eq("ROOM99"), any(KickUserRequest.class))).thenReturn(kickResponse);
 
         mockMvc.perform(post("/api/sessions/room/ROOM99/kick")
+                        .header("X-Session-Token", "valid-token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -289,5 +303,69 @@ public class SessionControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roomCode").value("ROOM99"))
                 .andExpect(jsonPath("$.hostName").value("Alice"));
+    }
+
+    @Test
+    public void protectedWrites_RejectMissingHostTokenBeforeMutation() throws Exception {
+        doThrow(new UnauthorizedException("Missing token"))
+                .when(sessionSecurityService).validateHostToken("ROOM99", null);
+
+        mockMvc.perform(patch("/api/sessions/ROOM99/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(UpdateSessionStatusRequest.builder()
+                                .status(SessionStatus.VOTING).build())))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(sessionService);
+    }
+
+    @Test
+    public void protectedWrites_RejectWrongHostTokenBeforeMutation() throws Exception {
+        doThrow(new UnauthorizedException("Invalid token"))
+                .when(sessionSecurityService).validateHostToken("ROOM99", "wrong-token");
+
+        mockMvc.perform(post("/api/sessions/room/ROOM99/kick")
+                        .header("X-Session-Token", "wrong-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(KickUserRequest.builder()
+                                .hostUserId(1L).targetUserId(2L).build())))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(sessionService);
+    }
+
+    @Test
+    public void protectedWrites_RejectMissingUserTokenBeforeMutation() throws Exception {
+        doThrow(new UnauthorizedException("Missing token"))
+                .when(sessionSecurityService).validateUserTokenBySessionId(100L, 1L, null);
+        doThrow(new UnauthorizedException("Missing token"))
+                .when(sessionSecurityService).validateUserToken("ROOM99", 1L, null);
+
+        LeaveSessionRequest request = LeaveSessionRequest.builder().userId(1L).build();
+        mockMvc.perform(post("/api/sessions/100/leave")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/sessions/room/ROOM99/leave")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(sessionService);
+    }
+
+    @Test
+    public void protectedWrites_RejectWrongUserTokenBeforeMutation() throws Exception {
+        doThrow(new UnauthorizedException("Invalid token"))
+                .when(sessionSecurityService).validateUserToken("ROOM99", 1L, "wrong-token");
+
+        mockMvc.perform(post("/api/sessions/room/ROOM99/leave")
+                        .header("X-Session-Token", "wrong-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(LeaveSessionRequest.builder()
+                                .userId(1L).build())))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(sessionService);
     }
 }

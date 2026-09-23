@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { StompClientService } from "@/lib/websocket";
 import type { RoomProgressEvent, SessionResultsResponse, VoteMessageDto } from "@/types";
 import type { StompConfig, IMessage } from "@stomp/stompjs";
+import { saveSessionAuth } from "@/lib/storage/sessionStorage";
 
 const {
   mockSubscribe,
@@ -50,7 +51,7 @@ vi.mock("@stomp/stompjs", () => {
       };
     }
 
-    public publish(params: { destination: string; body: string }): void {
+    public publish(params: { destination: string; headers?: Record<string, string>; body: string }): void {
       mockPublish(params);
     }
   }
@@ -71,6 +72,7 @@ describe("StompClientService", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    saveSessionAuth({ roomCode: "ABCD", userId: 10, displayName: "Alice", isHost: false, sessionToken: "test-token", savedAt: Date.now() });
     service = new StompClientService();
   });
 
@@ -186,6 +188,7 @@ describe("StompClientService", () => {
 
     expect(mockPublish).toHaveBeenCalledWith({
       destination: "/app/vote",
+      headers: { "X-Session-Token": "test-token" },
       body: JSON.stringify(payload),
     });
   });
@@ -197,6 +200,7 @@ describe("StompClientService", () => {
 
     expect(mockPublish).toHaveBeenCalledWith({
       destination: "/app/room/register",
+      headers: { "X-Session-Token": "test-token" },
       body: JSON.stringify({
         roomCode: "ABCD",
         userId: 10,

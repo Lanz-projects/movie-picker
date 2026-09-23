@@ -116,6 +116,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   });
   const refreshWarningRef = React.useRef<string | null>(null);
   const refreshRevisionRef = React.useRef(0);
+  const sessionAuthRevisionRef = React.useRef(0);
   const sessionRevisionRef = React.useRef(0);
   const submissionRevisionRef = React.useRef(0);
   const progressRevisionRef = React.useRef(0);
@@ -137,12 +138,19 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       if (!stored?.roomCode || !stored?.userId) {
         return;
       }
+      if (!stored.sessionToken) {
+        clearSessionAuth();
+        setError("Room access expired. Try a different name or start a new room.");
+        return;
+      }
+      const authRevision = sessionAuthRevisionRef.current;
+      const isAuthCurrent = () => isMounted && authRevision === sessionAuthRevisionRef.current;
 
       setIsRehydrating(true);
 
       try {
         const active = await apiGetSession(stored.roomCode);
-        if (!isMounted || !active?.users) {
+        if (!isAuthCurrent() || !active?.users) {
           return;
         }
 
@@ -162,7 +170,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
                 displayName: stored.displayName.trim(),
               });
 
-              if (!isMounted) return;
+              if (!isAuthCurrent()) return;
 
               const rejoinedUser = rejoined.users?.find(
                 (u) => u.displayName === stored.displayName.trim()
@@ -189,6 +197,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
                 savedAt: Date.now(),
               });
             } catch (rejoinErr) {
+              if (!isAuthCurrent()) return;
               console.warn("[SessionContext] Auto-rejoin failed:", rejoinErr);
               clearSessionAuth();
               return;
@@ -211,11 +220,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           setStage("SEARCH");
           try {
             const movies = await apiGetSessionMovies(effectiveSession.id);
+            if (!isAuthCurrent()) return;
             const readyIds = new Set<number>();
             movies.forEach((m) => {
               if (m.userId) readyIds.add(m.userId);
             });
-            if (isMounted) {
+            if (isAuthCurrent()) {
               if (effectiveMe?.id && readyIds.has(effectiveMe.id)) {
                 setHasSubmittedDeck(true);
               }
@@ -232,9 +242,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           setStage("SWIPER");
           try {
             const movies = await apiGetSessionMovies(effectiveSession.id);
-            if (isMounted) setMovieDeck(deduplicateMovieDeck(movies));
+            if (!isAuthCurrent()) return;
+            setMovieDeck(deduplicateMovieDeck(movies));
             const prog = await apiGetProgress(effectiveSession.roomCode);
-            if (isMounted) setProgress(prog);
+            if (!isAuthCurrent()) return;
+            setProgress(prog);
           } catch (err) {
             console.warn("[SessionContext] Could not restore voting data:", err);
           }
@@ -242,10 +254,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           setStage("LOBBY");
         }
       } catch (err) {
+        if (!isAuthCurrent()) return;
         console.warn("[SessionContext] Stored session invalid or expired:", err);
         clearSessionAuth();
       } finally {
-        if (isMounted) {
+        if (isAuthCurrent()) {
           setIsRehydrating(false);
         }
       }
@@ -477,8 +490,33 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const clearError = React.useCallback(() => setError(null), []);
 
+  // Protected API requests clear persisted credentials on 401 and notify the
+  // provider so stale room state is not left interactive in the current tab.
+  React.useEffect(() => {
+    const handleInvalidSessionAuth = () => {
+      sessionAuthRevisionRef.current += 1;
+      invalidateRefreshes();
+      stompService.disconnect();
+      setIsRehydrating(false);
+      setSession(null);
+      setCurrentUser(null);
+      setMovieDeck([]);
+      clearMyDeckSelection();
+      setHasSubmittedDeck(false);
+      setSubmissionProgress({ submittedCount: 0, totalCount: 0, readyUserIds: [] });
+      setProgress(null);
+      setResults(null);
+      setStage("SETUP");
+      setError("Room access expired. Try a different name or start a new room.");
+    };
+
+    window.addEventListener("session-auth-invalid", handleInvalidSessionAuth);
+    return () => window.removeEventListener("session-auth-invalid", handleInvalidSessionAuth);
+  }, [clearMyDeckSelection, invalidateRefreshes]);
+
   const createRoom = React.useCallback(
     async (hostName: string, maxUsers = 10, maxSuggestions = 5) => {
+      sessionAuthRevisionRef.current += 1;
       invalidateRefreshes();
       setIsLoading(true);
       setError(null);
@@ -527,6 +565,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const joinRoom = React.useCallback(
     async (roomCode: string, displayName: string) => {
+      sessionAuthRevisionRef.current += 1;
       invalidateRefreshes();
       setIsLoading(true);
       setError(null);

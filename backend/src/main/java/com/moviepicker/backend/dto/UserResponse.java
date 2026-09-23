@@ -1,6 +1,7 @@
 package com.moviepicker.backend.dto;
 
 import com.moviepicker.backend.model.User;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,6 +16,7 @@ import java.time.LocalDateTime;
 public class UserResponse {
     private Long id;
     private String displayName;
+    @JsonIgnore
     private String sessionToken;
     private LocalDateTime joinedAt;
     private Integer kickCount;

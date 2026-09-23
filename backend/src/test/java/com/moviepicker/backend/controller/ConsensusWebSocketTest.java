@@ -143,7 +143,10 @@ public class ConsensusWebSocketTest {
                 .voteType(VoteType.YES)
                 .build();
 
-        stompSession.send("/app/vote", voteMessage);
+        StompHeaders voteHeaders = new StompHeaders();
+        voteHeaders.setDestination("/app/vote");
+        voteHeaders.add("X-Session-Token", testUser.getSessionToken());
+        stompSession.send(voteHeaders, voteMessage);
 
         SessionResultsResponse receivedResults = resultsFuture.get(5, TimeUnit.SECONDS);
 
@@ -201,7 +204,7 @@ public class ConsensusWebSocketTest {
         Thread.sleep(300);
 
         // Manually trigger calculate endpoint
-        consensusController.calculateResults(testSession.getId());
+        consensusController.calculateResults(testSession.getId(), testUser.getSessionToken());
 
         SessionResultsResponse receivedResults = resultsFuture.get(5, TimeUnit.SECONDS);
 

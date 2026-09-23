@@ -9,7 +9,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,9 +24,7 @@ public class VoteController {
             @PathVariable Long sessionId,
             @RequestHeader(value = "X-Session-Token", required = false) String sessionToken,
             @Valid @RequestBody CastVoteRequest request) {
-        if (StringUtils.hasText(sessionToken)) {
-            sessionSecurityService.validateUserTokenBySessionId(sessionId, request.getUserId(), sessionToken);
-        }
+        sessionSecurityService.validateUserTokenBySessionId(sessionId, request.getUserId(), sessionToken);
         VoteResponse response = voteService.castVoteAndBroadcast(sessionId, request);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
     }

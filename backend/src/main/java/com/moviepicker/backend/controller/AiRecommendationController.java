@@ -7,7 +7,6 @@ import com.moviepicker.backend.service.AiRecommendationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -27,9 +26,7 @@ public class AiRecommendationController {
             @RequestHeader(value = "X-Session-Token", required = false) String sessionToken,
             @Valid @RequestBody AiRecommendationRequest request) {
 
-        if (StringUtils.hasText(sessionToken)) {
-            sessionSecurityService.validateUserToken(roomCode, null, sessionToken);
-        }
+        sessionSecurityService.validateUserToken(roomCode, null, sessionToken);
 
         AiRecommendationResponse response = aiRecommendationService.getRecommendations(roomCode, request);
         return ResponseEntity.ok(response);

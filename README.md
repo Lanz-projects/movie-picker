@@ -251,6 +251,8 @@ The following environment variables can be configured in `.env` or system enviro
 
 The API supports both `/api/v1` and legacy `/api` routes where configured. Session-related endpoints use session IDs for mutations and room codes for room lookup.
 
+Session creation and joining return a `currentSessionToken` for the caller. Send it as the `X-Session-Token` header on protected room-mutating REST actions. STOMP `SEND` frames to `/app/vote` and `/app/room/register` require the same token as a native `X-Session-Token` header. Public `GET` endpoints and room topic subscriptions do not require a token.
+
 ### Sessions (`/api/v1/sessions`)
 | Method | Endpoint | Description |
 |---|---|---|

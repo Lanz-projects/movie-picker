@@ -240,7 +240,10 @@ public class RoomLifecycleWebSocketTest {
 
         // Guest connects WebSocket and registers presence
         StompSession guestWs = connectClient();
-        guestWs.send("/app/room/register", UserPresenceDto.builder()
+        StompHeaders presenceHeaders = new StompHeaders();
+        presenceHeaders.setDestination("/app/room/register");
+        presenceHeaders.add("X-Session-Token", charlie.getSessionToken());
+        guestWs.send(presenceHeaders, UserPresenceDto.builder()
                 .roomCode("ROOM99")
                 .userId(charlie.getId())
                 .displayName("Charlie")

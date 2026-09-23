@@ -155,4 +155,34 @@ public class SessionSecurityServiceTest {
         assertThat(user).isNotNull();
         assertThat(user.getDisplayName()).isEqualTo("Bob");
     }
+
+    @Test
+    public void testValidateUserTokenBySessionId_InvalidToken_ThrowsUnauthorized() {
+        when(userRepository.findBySessionTokenWithSession("fake-token"))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> securityService.validateUserTokenBySessionId(1L, 20L, "fake-token"))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessageContaining("Invalid session authentication token");
+    }
+
+    @Test
+    public void testValidateUserTokenBySessionId_MismatchedSession_ThrowsForbidden() {
+        when(userRepository.findBySessionTokenWithSession("bob-token-456"))
+                .thenReturn(Optional.of(regularUser));
+
+        assertThatThrownBy(() -> securityService.validateUserTokenBySessionId(99L, 20L, "bob-token-456"))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("does not match the requested session");
+    }
+
+    @Test
+    public void testValidateUserTokenBySessionId_MismatchedUser_ThrowsForbidden() {
+        when(userRepository.findBySessionTokenWithSession("bob-token-456"))
+                .thenReturn(Optional.of(regularUser));
+
+        assertThatThrownBy(() -> securityService.validateUserTokenBySessionId(1L, 99L, "bob-token-456"))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessageContaining("does not match the requested user identity");
+    }
 }

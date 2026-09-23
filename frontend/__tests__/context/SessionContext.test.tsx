@@ -84,6 +84,27 @@ describe("SessionContext & useSession Hook", () => {
     expect(stompService.connect).toHaveBeenCalled();
   });
 
+  it("createRoom persists the token returned by the backend", async () => {
+    const mockSession: SessionResponse = {
+      id: 1,
+      roomCode: "MVE8",
+      hostName: "Alice",
+      status: "WAITING",
+      maxUsers: 10,
+      maxSuggestionsPerUser: 5,
+      currentSessionToken: "host-session-token",
+      users: [{ id: 10, displayName: "Alice", joinedAt: "2026-08-14T00:00:00" }],
+      createdAt: "2026-08-14T00:00:00",
+    };
+    vi.mocked(api.createSession).mockResolvedValue(mockSession);
+    const { result } = renderHook(() => useSession(), { wrapper });
+
+    await act(async () => result.current.createRoom("Alice"));
+
+    expect(JSON.parse(sessionStorage.getItem("movie_picker_session_auth") || "{}").sessionToken)
+      .toBe("host-session-token");
+  });
+
   it("joinRoom joins existing room, sets guest role, and transitions to LOBBY", async () => {
     const mockSession: SessionResponse = {
       id: 1,
@@ -114,6 +135,114 @@ describe("SessionContext & useSession Hook", () => {
     expect(result.current.currentUser?.displayName).toBe("Bob");
     expect(result.current.isHost).toBe(false);
     expect(result.current.stage).toBe("LOBBY");
+  });
+
+  it("clears interactive room state when a protected request reports stale auth", async () => {
+    const mockSession: SessionResponse = {
+      id: 1,
+      roomCode: "MVE8",
+      hostName: "Alice",
+      status: "WAITING",
+      maxUsers: 10,
+      maxSuggestionsPerUser: 5,
+      currentSessionToken: "host-session-token",
+      users: [{ id: 10, displayName: "Alice", joinedAt: "2026-08-14T00:00:00" }],
+      createdAt: "2026-08-14T00:00:00",
+    };
+    vi.mocked(api.createSession).mockResolvedValue(mockSession);
+    const { result } = renderHook(() => useSession(), { wrapper });
+
+    await act(async () => {
+      await result.current.createRoom("Alice");
+    });
+    act(() => window.dispatchEvent(new Event("session-auth-invalid")));
+
+    expect(result.current.session).toBeNull();
+    expect(result.current.currentUser).toBeNull();
+    expect(result.current.stage).toBe("SETUP");
+    expect(result.current.error).toMatch(/room access expired/i);
+    expect(stompService.disconnect).toHaveBeenCalled();
+  });
+
+  it("does not restore a room from a rehydrate request after auth is invalidated", async () => {
+    let resolveSession!: (value: SessionResponse) => void;
+    vi.mocked(api.getSessionByRoomCode).mockImplementation(() => new Promise((resolve) => {
+      resolveSession = resolve;
+    }));
+    sessionStorage.setItem("movie_picker_session_auth", JSON.stringify({
+      roomCode: "MVE8",
+      userId: 10,
+      displayName: "Alice",
+      isHost: true,
+      sessionToken: "expired-token",
+      savedAt: Date.now(),
+    }));
+
+    const { result } = renderHook(() => useSession(), { wrapper });
+    await waitFor(() => expect(api.getSessionByRoomCode).toHaveBeenCalled());
+
+    act(() => {
+      sessionStorage.removeItem("movie_picker_session_auth");
+      window.dispatchEvent(new Event("session-auth-invalid"));
+    });
+    await act(async () => resolveSession({
+      id: 1,
+      roomCode: "MVE8",
+      hostName: "Alice",
+      status: "WAITING",
+      maxUsers: 10,
+      maxSuggestionsPerUser: 5,
+      users: [{ id: 10, displayName: "Alice", joinedAt: "2026-08-14T00:00:00" }],
+      createdAt: "2026-08-14T00:00:00",
+    }));
+
+    expect(result.current.session).toBeNull();
+    expect(result.current.stage).toBe("SETUP");
+    expect(result.current.isRehydrating).toBe(false);
+    expect(sessionStorage.getItem("movie_picker_session_auth")).toBeNull();
+  });
+
+  it("rejects legacy stored room identities without a session token", async () => {
+    sessionStorage.setItem("movie_picker_session_auth", JSON.stringify({
+      roomCode: "MVE8",
+      userId: 10,
+      displayName: "Alice",
+      isHost: true,
+      savedAt: Date.now(),
+    }));
+
+    const { result } = renderHook(() => useSession(), { wrapper });
+
+    await waitFor(() => expect(result.current.error).toMatch(/room access expired/i));
+
+    expect(api.getSessionByRoomCode).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem("movie_picker_session_auth")).toBeNull();
+    expect(result.current.session).toBeNull();
+    expect(result.current.stage).toBe("SETUP");
+  });
+
+  it("joinRoom persists the token returned by the backend", async () => {
+    const mockSession: SessionResponse = {
+      id: 1,
+      roomCode: "MVE8",
+      hostName: "Alice",
+      status: "WAITING",
+      maxUsers: 10,
+      maxSuggestionsPerUser: 5,
+      currentSessionToken: "guest-session-token",
+      users: [
+        { id: 10, displayName: "Alice", joinedAt: "2026-08-14T00:00:00" },
+        { id: 11, displayName: "Bob", joinedAt: "2026-08-14T00:01:00" },
+      ],
+      createdAt: "2026-08-14T00:00:00",
+    };
+    vi.mocked(api.joinSession).mockResolvedValue(mockSession);
+    const { result } = renderHook(() => useSession(), { wrapper });
+
+    await act(async () => result.current.joinRoom("MVE8", "Bob"));
+
+    expect(JSON.parse(sessionStorage.getItem("movie_picker_session_auth") || "{}").sessionToken)
+      .toBe("guest-session-token");
   });
 
   it("joinRoom throws error and sets error state if joined user is missing from session users", async () => {
@@ -1346,6 +1475,7 @@ describe("SessionContext & useSession Hook", () => {
         userId: 10,
         displayName: "Alice",
         isHost: true,
+        sessionToken: "rehydrate-token",
         savedAt: Date.now(),
       })
     );
@@ -1384,6 +1514,7 @@ describe("SessionContext & useSession Hook", () => {
         userId: 10,
         displayName: "Alice",
         isHost: true,
+        sessionToken: "rehydrate-token",
         savedAt: Date.now(),
       })
     );
@@ -1420,6 +1551,7 @@ describe("SessionContext & useSession Hook", () => {
         userId: 10,
         displayName: "Alice",
         isHost: true,
+        sessionToken: "rehydrate-token",
         savedAt: Date.now(),
       })
     );
@@ -1493,6 +1625,7 @@ describe("SessionContext & useSession Hook", () => {
         userId: 10,
         displayName: "Alice",
         isHost: true,
+        sessionToken: "rehydrate-token",
         savedAt: Date.now(),
       })
     );
@@ -1548,6 +1681,7 @@ describe("SessionContext & useSession Hook", () => {
         userId: 10,
         displayName: "Alice",
         isHost: false,
+        sessionToken: "rehydrate-token",
         savedAt: Date.now(),
       })
     );
@@ -1577,6 +1711,7 @@ describe("SessionContext & useSession Hook", () => {
         userId: 99,
         displayName: "Ghost",
         isHost: false,
+        sessionToken: "rehydrate-token",
         savedAt: Date.now(),
       })
     );
@@ -1600,6 +1735,7 @@ describe("SessionContext & useSession Hook", () => {
         userId: 10,
         displayName: "Alice",
         isHost: true,
+        sessionToken: "rehydrate-token",
         savedAt: Date.now(),
       })
     );

@@ -7,7 +7,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -41,9 +40,7 @@ public class SessionController {
             @PathVariable String roomCode,
             @RequestHeader(value = "X-Session-Token", required = false) String sessionToken,
             @Valid @RequestBody UpdateSessionStatusRequest request) {
-        if (StringUtils.hasText(sessionToken)) {
-            sessionSecurityService.validateHostToken(roomCode, sessionToken);
-        }
+        sessionSecurityService.validateHostToken(roomCode, sessionToken);
         SessionResponse response = sessionService.updateSessionStatus(roomCode, request);
         return ResponseEntity.ok(response);
     }
@@ -53,9 +50,7 @@ public class SessionController {
             @PathVariable Long sessionId,
             @RequestHeader(value = "X-Session-Token", required = false) String sessionToken,
             @Valid @RequestBody LeaveSessionRequest request) {
-        if (StringUtils.hasText(sessionToken)) {
-            sessionSecurityService.validateUserTokenBySessionId(sessionId, request.getUserId(), sessionToken);
-        }
+        sessionSecurityService.validateUserTokenBySessionId(sessionId, request.getUserId(), sessionToken);
         LeaveSessionResponse response = sessionService.leaveSession(sessionId, request);
         return ResponseEntity.ok(response);
     }
@@ -65,9 +60,7 @@ public class SessionController {
             @PathVariable String roomCode,
             @RequestHeader(value = "X-Session-Token", required = false) String sessionToken,
             @Valid @RequestBody LeaveSessionRequest request) {
-        if (StringUtils.hasText(sessionToken)) {
-            sessionSecurityService.validateUserToken(roomCode, request.getUserId(), sessionToken);
-        }
+        sessionSecurityService.validateUserToken(roomCode, request.getUserId(), sessionToken);
         LeaveSessionResponse response = sessionService.leaveSessionByRoomCode(roomCode, request);
         return ResponseEntity.ok(response);
     }
@@ -77,9 +70,7 @@ public class SessionController {
             @PathVariable String roomCode,
             @RequestHeader(value = "X-Session-Token", required = false) String sessionToken,
             @Valid @RequestBody KickUserRequest request) {
-        if (StringUtils.hasText(sessionToken)) {
-            sessionSecurityService.validateHostToken(roomCode, sessionToken);
-        }
+        sessionSecurityService.validateHostToken(roomCode, sessionToken);
         LeaveSessionResponse response = sessionService.kickUser(roomCode, request);
         return ResponseEntity.ok(response);
     }
