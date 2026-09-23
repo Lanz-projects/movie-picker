@@ -35,21 +35,26 @@ export function SwiperScreen({
   const roomCode = session?.roomCode || "";
   const userId = currentUser?.id || 0;
 
-  const [currentIndex, setCurrentIndex] = React.useState<number>(() => {
-    if (!roomCode || !userId || !movieDeck.length) return 0;
-    const votedIds = new Set(loadVotedSuggestionIds(roomCode, userId));
-    const firstUnvotedIndex = movieDeck.findIndex((m) => !votedIds.has(m.id));
-    return firstUnvotedIndex === -1 ? movieDeck.length : firstUnvotedIndex;
-  });
+  const [currentIndex, setCurrentIndex] = React.useState<number>(0);
+  const [hasAdvancedFromInitialDeck, setHasAdvancedFromInitialDeck] = React.useState(false);
   const [exitDirection, setExitDirection] = React.useState<VoteType | null>(null);
   const [selectedMovieForModal, setSelectedMovieForModal] = React.useState<MovieSuggestionResponse | null>(null);
   const [isModalOpen, setIsModalOpen] = React.useState<boolean>(false);
   const [isProcessingVote, setIsProcessingVote] = React.useState<boolean>(false);
+  // Prevent a second submission for the same card before React renders the next one.
+  const submittedVoteKeyRef = React.useRef<string | null>(null);
 
   const totalMovies = movieDeck.length;
-  const isFinished = totalMovies > 0 && currentIndex >= totalMovies;
+  const initialUnvotedIndex = React.useMemo(() => {
+    if (!roomCode || !userId || totalMovies === 0) return 0;
+    const votedIds = new Set(loadVotedSuggestionIds(roomCode, userId));
+    const firstUnvotedIndex = movieDeck.findIndex((movie) => !votedIds.has(movie.id));
+    return firstUnvotedIndex === -1 ? totalMovies : firstUnvotedIndex;
+  }, [movieDeck, roomCode, userId, totalMovies]);
+  const activeIndex = hasAdvancedFromInitialDeck ? currentIndex : initialUnvotedIndex;
+  const isFinished = totalMovies > 0 && activeIndex >= totalMovies;
   const isLoadingDeck = totalMovies === 0;
-  const currentMovie = !isFinished && !isLoadingDeck ? movieDeck[currentIndex] : null;
+  const currentMovie = !isFinished && !isLoadingDeck ? movieDeck[activeIndex] : null;
 
   // Preload upcoming movie poster images into browser cache for instant rendering
   React.useEffect(() => {
@@ -66,7 +71,9 @@ export function SwiperScreen({
 
   const handleVote = React.useCallback(
     async (voteType: VoteType) => {
-      if (isFinished || !currentMovie || isProcessingVote) return;
+      if (isFinished || !currentMovie) return;
+      const voteKey = `${roomCode}:${userId}:${currentMovie.id}`;
+      if (submittedVoteKeyRef.current === voteKey) return;
 
       if (voteType === "PASS") {
         playSwipePass();
@@ -76,11 +83,13 @@ export function SwiperScreen({
         playSwipeLike();
       }
 
+      submittedVoteKeyRef.current = voteKey;
       setIsProcessingVote(true);
       try {
         await castSwipeVote(currentMovie.id, voteType);
       } catch {
         setExitDirection(null);
+        submittedVoteKeyRef.current = null;
         setIsProcessingVote(false);
         return;
       }
@@ -89,18 +98,20 @@ export function SwiperScreen({
       setExitDirection(voteType);
 
       if (animationDurationMs === 0) {
-        setCurrentIndex((prev) => prev + 1);
+        setHasAdvancedFromInitialDeck(true);
+        setCurrentIndex(activeIndex + 1);
         setExitDirection(null);
         setIsProcessingVote(false);
       } else {
         setTimeout(() => {
-          setCurrentIndex((prev) => prev + 1);
+          setHasAdvancedFromInitialDeck(true);
+          setCurrentIndex(activeIndex + 1);
           setExitDirection(null);
           setIsProcessingVote(false);
         }, animationDurationMs);
       }
     },
-    [isFinished, currentMovie, isProcessingVote, castSwipeVote, roomCode, userId, animationDurationMs]
+    [isFinished, currentMovie, activeIndex, castSwipeVote, roomCode, userId, animationDurationMs]
   );
 
   const handleOpenDetails = React.useCallback((movie: MovieSuggestionResponse) => {
@@ -167,26 +178,26 @@ export function SwiperScreen({
         ) : (
           <>
             <VotingProgressHeader
-              currentIndex={currentIndex}
+              currentIndex={activeIndex}
               totalMovies={totalMovies}
               progress={progress}
               className="w-full shrink-0"
             />
 
             <div className="relative w-full max-w-90 sm:max-w-110 h-[52vh] min-h-85 max-h-115 sm:h-130 sm:max-h-none flex items-center justify-center">
-              {currentIndex + 2 < totalMovies && (
+              {activeIndex + 2 < totalMovies && (
                 <SwipeCard
-                  key={`back-2-${movieDeck[currentIndex + 2].id}`}
-                  movie={movieDeck[currentIndex + 2]}
+                  key={`back-2-${movieDeck[activeIndex + 2].id}`}
+                  movie={movieDeck[activeIndex + 2]}
                   isTop={false}
                   stackIndex={2}
                 />
               )}
 
-              {currentIndex + 1 < totalMovies && (
+              {activeIndex + 1 < totalMovies && (
                 <SwipeCard
-                  key={`back-1-${movieDeck[currentIndex + 1].id}`}
-                  movie={movieDeck[currentIndex + 1]}
+                  key={`back-1-${movieDeck[activeIndex + 1].id}`}
+                  movie={movieDeck[activeIndex + 1]}
                   isTop={false}
                   stackIndex={1}
                 />

@@ -100,9 +100,15 @@ function SwiperTestWrapper() {
   );
 }
 
+function RehydratedSwiperTestWrapper() {
+  const { stage } = useSession();
+  return stage === "SWIPER" ? <SwiperScreen animationDurationMs={0} /> : null;
+}
+
 describe("SwiperScreen Stage Component", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sessionStorage.clear();
   });
 
   const renderSwiperScreen = async () => {
@@ -145,6 +151,67 @@ describe("SwiperScreen Stage Component", () => {
       expect(screen.getByText("Movie 2 of 2")).toBeInTheDocument();
       expect(screen.getByRole("article", { name: "Pulp Fiction" })).toBeInTheDocument();
     });
+  });
+
+  it("submits only one vote when two swipe events arrive before React rerenders", async () => {
+    vi.mocked(api.castVote).mockReturnValue(new Promise(() => {}));
+    await renderSwiperScreen();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    });
+
+    expect(api.castVote).toHaveBeenCalledTimes(1);
+    expect(api.castVote).toHaveBeenCalledWith(1, {
+      userId: 10,
+      movieSuggestionId: 101,
+      voteType: "LIKE",
+    });
+    vi.mocked(api.castVote).mockImplementation(() =>
+      Promise.resolve({} as Awaited<ReturnType<typeof api.castVote>>)
+    );
+  });
+
+  it("skips saved votes when the deck loads after the rehydrated swiper mounts", async () => {
+    sessionStorage.setItem("movie_picker_session_auth", JSON.stringify({
+      roomCode: "MVE892",
+      userId: 10,
+      displayName: "Alice",
+      isHost: true,
+      sessionToken: "rehydrate-token",
+      savedAt: Date.now(),
+    }));
+    sessionStorage.setItem("movie_picker_voted_MVE892_10", JSON.stringify([101]));
+    vi.mocked(api.getSessionByRoomCode).mockResolvedValue({
+      id: 1,
+      roomCode: "MVE892",
+      hostName: "Alice",
+      status: "VOTING",
+      maxUsers: 10,
+      maxSuggestionsPerUser: 5,
+      users: [{ id: 10, displayName: "Alice", isHost: true, joinedAt: "2026-08-14T00:00:00" }],
+      createdAt: "2026-08-14T00:00:00",
+    });
+    vi.mocked(api.getSessionMovies).mockResolvedValue(mockDeck);
+    vi.mocked(api.getVotingProgressByRoomCode).mockResolvedValue({
+      sessionId: 1,
+      roomCode: "MVE892",
+      totalMovies: 2,
+      totalUsers: 1,
+      completedUserCount: 0,
+      allUsersCompleted: false,
+      users: [{ userId: 10, displayName: "Alice", votedCount: 1, completed: false }],
+    });
+
+    render(
+      <SessionProvider>
+        <RehydratedSwiperTestWrapper />
+      </SessionProvider>
+    );
+
+    expect(await screen.findByRole("article", { name: "Pulp Fiction" })).toBeInTheDocument();
+    expect(screen.queryByRole("article", { name: "Fight Club" })).not.toBeInTheDocument();
   });
 
   it("keeps the current card retryable and shows an error when vote persistence fails", async () => {
