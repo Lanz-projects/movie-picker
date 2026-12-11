@@ -2,13 +2,16 @@ package com.moviepicker.backend.service;
 
 import com.moviepicker.backend.dto.MovieSearchResponse;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@SpringBootTest(properties = "tmdb.api.key=REDACTED")
+// Opt in with -DrunLiveTmdbBenchmark=true and provide TMDB_API_KEY through the environment.
+@EnabledIfSystemProperty(named = "runLiveTmdbBenchmark", matches = "true")
+@SpringBootTest
 public class MovieCacheBenchmarkTest {
 
     @Autowired
