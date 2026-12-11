@@ -98,6 +98,25 @@ describe("WinnerScreen Stage Container", () => {
     expect(screen.getByText("Inception")).toBeInTheDocument();
   });
 
+  it("omits the winner from runner-up rankings when the API ranking includes it", () => {
+    vi.mocked(useSession).mockReturnValue({
+      ...defaultMockSession,
+      results: {
+        ...mockResults,
+        rankedMovies: [mockResults.winner!, ...mockResults.rankedMovies],
+      },
+    } as unknown as ReturnType<typeof useSession>);
+
+    render(<WinnerScreen />);
+
+    expect(screen.getByText("1 movie")).toBeInTheDocument();
+    expect(screen.getByText("#2")).toBeInTheDocument();
+    expect(screen.getByText("Inception")).toBeInTheDocument();
+    expect(screen.queryByText("#3")).not.toBeInTheDocument();
+    // The winner is shown in its dedicated card, but never as a ranked row.
+    expect(screen.getAllByText("Fight Club")).toHaveLength(1);
+  });
+
   it("renders host action controls and invokes playAgain and resetToLobby", () => {
     const playAgainMock = vi.fn();
     const resetToLobbyMock = vi.fn();

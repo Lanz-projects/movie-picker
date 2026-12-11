@@ -92,7 +92,7 @@ erDiagram
         bigint id PK
         varchar room_code UK "6-char unique code"
         varchar host_name "Current room host"
-        varchar status "LOBBY, SEARCH, SWIPER, WINNER, COMPLETED"
+        varchar status "WAITING, SUGGESTING, VOTING, COMPLETED"
         integer max_users "Player capacity (2-32)"
         integer max_suggestions_per_user "Nomination cap (1-10)"
         timestamp created_at
@@ -157,8 +157,7 @@ A room transitions sequentially through strict stage boundaries governed by host
 
 ```mermaid
 stateDiagram-v2
-    [*] --> SETUP : User creates room
-    SETUP --> LOBBY : Room code generated, Host joins
+    [*] --> LOBBY : User creates room (WAITING)
     
     state LOBBY {
         [*] --> WaitingForPlayers
@@ -167,7 +166,7 @@ stateDiagram-v2
         MemberJoined --> MemberKicked : Host kicks peer
     }
 
-    LOBBY --> SEARCH : Host clicks "Start Movie Search"
+    LOBBY --> SEARCH : Host begins suggestions (SUGGESTING)
     
     state SEARCH {
         [*] --> Nominating
@@ -175,7 +174,7 @@ stateDiagram-v2
         DeckBuilding --> DeckSubmitted : User submits nominations
     }
 
-    SEARCH --> SWIPER : Host clicks "Start Voting Phase"
+    SEARCH --> SWIPER : Host starts voting (VOTING)
     
     state SWIPER {
         [*] --> VotingRound
@@ -183,16 +182,15 @@ stateDiagram-v2
         VoteCast --> TallyUpdated : WebSocket broadcast
     }
 
-    SWIPER --> WINNER : All votes cast or Host ends round
+    SWIPER --> WINNER : Results calculated (COMPLETED)
     
     state WINNER {
         [*] --> ConsensusCalculation
         ConsensusCalculation --> DisplayPodium : Leaderboard & Streaming Providers
     }
 
-    WINNER --> LOBBY : Host triggers new round
-    WINNER --> COMPLETED : All participants depart
-    COMPLETED --> [*]
+    WINNER --> SEARCH : Host starts another round (SUGGESTING)
+    WINNER --> LOBBY : Host resets to lobby (WAITING)
 ```
 
 ---
@@ -256,9 +254,9 @@ When calculating final rankings and the winning movie, each vote cast by a parti
 ### Vote Weights
 | Vote Type | Point Value | Semantic Meaning |
 |---|---|---|
-| `SUPERLIKE` | **+3** | Absolute favorite selection |
-| `YES` | **+2** | Strong approval |
-| `LIKE` | **+1** | Moderate approval |
+| `SUPERLIKE` | **+2** | Absolute favorite selection |
+| `YES` | **+1** | Approval |
+| `LIKE` | **+1** | Approval |
 | `SKIP` | **0** | Neutral / Passed |
 | `NO` | **0** | Disapproval |
 | `PASS` | **0** | Neutral pass |
@@ -273,9 +271,8 @@ $$\text{Approval Percentage}(M) = \frac{\text{Count}(\text{Positive Votes})}{\te
 ### Deterministic Tie-Breaking
 If two or more movies achieve identical Total Scores, ties are resolved in the following priority:
 1. **Higher Superlike Count** ($\text{Count}(\text{SUPERLIKE})$)
-2. **Higher TMDB Vote Average** ($\text{VoteAverage}$)
-3. **Higher Total Vote Count on TMDB** ($\text{VoteCount}$)
-4. **Earlier Release Date** ($\text{ReleaseDate}$)
+2. **Higher YES / LIKE count**
+3. **Lower movie suggestion ID** (earlier suggestion)
 
 ---
 

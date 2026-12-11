@@ -51,7 +51,14 @@ export function WinnerScreen({ className }: WinnerScreenProps = {}) {
   }, [selectedMovieForModal]);
 
   const winner = results?.winner;
-  const rankedMovies = results?.rankedMovies || [];
+  // The API's ranking may include the winner as its first entry. The winner
+  // already has a dedicated card above, so only pass true runner-ups here.
+  const rankedMovies = (results?.rankedMovies || []).filter(
+    (movie) =>
+      !winner ||
+      (movie.movieSuggestionId !== winner.movieSuggestionId &&
+        movie.tmdbId !== winner.tmdbId)
+  );
 
   return (
     <StageContainer

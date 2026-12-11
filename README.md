@@ -72,12 +72,11 @@ flowchart TD
 
 ### 2. Weighted Consensus Engine
 The consensus algorithm calculates movie popularity using weighted vote values:
-- **SUPERLIKE**: +3 points
-- **YES**: +2 points
-- **LIKE**: +1 point
+- **SUPERLIKE**: +2 points
+- **YES / LIKE**: +1 point
 - **SKIP / NO / PASS**: 0 points
 
-Ties are resolved deterministically using TMDB vote averages and release dates.
+Ties are resolved by superlike count, then YES/LIKE count, then the movie suggestion ID.
 
 ### 3. Real-Time WebSocket Synchronization
 - Built on STOMP over SockJS (`/ws`).
