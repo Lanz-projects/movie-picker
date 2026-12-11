@@ -209,6 +209,8 @@ $env:DB_PASSWORD="moviepicker_secret"
 ```
 For a local H2 run, omit the profile and database variables. The `prod` profile requires all three database values, applies Flyway migrations, and validates the schema with Hibernate. Docker Compose selects `prod` and supplies these settings from `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` in `.env`. The backend starts on port `8080`.
 
+For a direct backend run using the root `.env` file, uncomment the optional `DB_URL`, `DB_USER`, and `DB_PASSWORD` entries in `.env.example` when creating `.env`, and set `DB_URL` to your PostgreSQL host and port. The dotenv loader reads the root `.env` when the backend starts from either the repository root or `backend/`; shell environment variables take precedence.
+
 ### 3. Frontend Setup
 ```bash
 cd frontend
@@ -225,7 +227,7 @@ The frontend will start on [http://localhost:3000](http://localhost:3000).
 
 ## Configuration Reference
 
-The following environment variables can be configured in `.env` or system environment:
+The following variables can be set in the root `.env` for Docker Compose; the backend also loads that file for direct runs. For frontend development outside Compose, set `NEXT_PUBLIC_*` values in the shell before starting the frontend; Next.js does not automatically load the root `.env` from the frontend directory.
 
 | Variable | Default Value | Description |
 |---|---|---|
@@ -243,8 +245,8 @@ The following environment variables can be configured in `.env` or system enviro
 | `DB_PASSWORD` | Empty in `local`; required in `prod` | Backend database password |
 | `BACKEND_PORT` | `8080` | Spring Boot HTTP port |
 | `FRONTEND_PORT` | `3000` | Next.js HTTP port |
-| `NEXT_PUBLIC_API_URL` | `http://localhost:8080` | Client-facing backend REST API base URL |
-| `NEXT_PUBLIC_WS_URL` | `http://localhost:8080/ws` | Client-facing STOMP WebSocket URL |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8080` | Client-facing backend REST API base URL; embedded in the frontend during build |
+| `NEXT_PUBLIC_WS_URL` | `http://localhost:8080/ws` | Client-facing STOMP WebSocket URL; embedded in the frontend during build |
 | `APP_ALLOWED_ORIGINS` | `http://localhost:3000,http://127.0.0.1:3000` | Comma-separated frontend origins allowed for REST and WebSocket connections; use scheme, host, optional port, and no path |
 | `RATE_LIMIT_ENABLED` | `true` | Enables per-IP Token Bucket rate limiting |
 | `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` | `health` in `prod` | Spring Actuator endpoints exposed over HTTP in the production profile |

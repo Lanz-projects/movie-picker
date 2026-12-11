@@ -57,6 +57,8 @@ com.moviepicker.backend
 ### 2. Environment Configuration
 The default `local` profile uses in-memory H2 when `DB_URL` is unset. To use PostgreSQL, activate the `prod` profile and set all three required database variables (the values below match the Docker Compose defaults):
 
+For file-based configuration, copy the repository root `.env.example` to `.env` in the repository root and fill in the values you need. The backend loads that file when started from the repository root or `backend/` directory. Existing system properties and environment variables take precedence over file values. Keep real credentials in the ignored `.env` file or your shell environment, not in the example file.
+
 ```bash
 # On Linux/macOS
 export SPRING_PROFILES_ACTIVE=prod
@@ -79,7 +81,7 @@ $env:GEMINI_API_KEY="your_gemini_api_key"
 
 `APP_ALLOWED_ORIGINS` is a comma-separated list used for both REST CORS and WebSocket origin checks. The local defaults support the frontend on `localhost` or `127.0.0.1` at port `3000`. For self-hosting, set each frontend origin as `scheme://host[:port]` (for example, `https://movies.example.com`); do not include a path.
 
-The `prod` profile requires `DB_URL`, `DB_USER`, and `DB_PASSWORD`, runs Flyway migrations, and validates the database schema with Hibernate. Docker Compose activates `prod` and supplies these values from its PostgreSQL service.
+The `prod` profile requires `DB_URL`, `DB_USER`, and `DB_PASSWORD`, runs Flyway migrations, and validates the database schema with Hibernate. Docker Compose activates `prod` and constructs its backend database settings from `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`; direct backend runs use the `DB_` settings instead. For a direct run against the Compose database, set `DB_URL` to the host-published PostgreSQL port (5432 by default, or the value configured by `POSTGRES_PORT`). The root `.env.example` includes optional `DB_` entries to enable for this use.
 
 ### 3. Run Database Migrations & Start Server
 ```bash

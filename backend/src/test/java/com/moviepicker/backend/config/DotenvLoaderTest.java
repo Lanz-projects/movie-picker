@@ -13,6 +13,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class DotenvLoaderTest {
 
     @Test
+    public void resolvesRootEnvFromRootAndBackendDirectories(@TempDir Path root) throws IOException {
+        Path backend = Files.createDirectory(root.resolve("backend"));
+        Files.createFile(backend.resolve("pom.xml"));
+
+        assertThat(DotenvLoader.resolveEnvPath(root)).isEqualTo(root.resolve(".env"));
+        assertThat(DotenvLoader.resolveEnvPath(backend)).isEqualTo(root.resolve(".env"));
+    }
+
+    @Test
     public void testLoadFromPath_ParsesKeyValueAndQuotes(@TempDir Path tempDir) throws IOException {
         Path envFile = tempDir.resolve(".env");
         List<String> lines = List.of(

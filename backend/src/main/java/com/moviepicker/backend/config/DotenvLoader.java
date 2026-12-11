@@ -8,7 +8,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.List;
 
 @Slf4j
 public final class DotenvLoader {
@@ -17,19 +16,20 @@ public final class DotenvLoader {
     }
 
     public static void load() {
-        List<Path> candidatePaths = List.of(
-                Paths.get(".env"),
-                Paths.get("backend", ".env"),
-                Paths.get("..", ".env"),
-                Paths.get("..", "backend", ".env")
-        );
-
-        for (Path path : candidatePaths) {
-            if (Files.isRegularFile(path)) {
-                log.info("Loading environment variables from: {}", path.toAbsolutePath());
-                loadFromPath(path);
-            }
+        Path path = resolveEnvPath(Paths.get("").toAbsolutePath());
+        if (Files.isRegularFile(path)) {
+            log.info("Loading environment variables from: {}", path.toAbsolutePath());
+            loadFromPath(path);
         }
+    }
+
+    static Path resolveEnvPath(Path workingDirectory) {
+        Path dir = workingDirectory.toAbsolutePath().normalize();
+        if (dir.getFileName() != null && dir.getFileName().toString().equals("backend")
+                && Files.isRegularFile(dir.resolve("pom.xml"))) {
+            return dir.getParent().resolve(".env");
+        }
+        return dir.resolve(".env");
     }
 
     public static void loadFromPath(Path path) {
