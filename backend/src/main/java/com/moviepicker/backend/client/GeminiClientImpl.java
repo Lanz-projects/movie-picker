@@ -105,7 +105,7 @@ public class GeminiClientImpl implements GeminiClient {
 
         int targetLimit = (limit > 0 && limit <= 10) ? limit : 4;
         String model = StringUtils.hasText(properties.getModel()) ? properties.getModel() : "gemini-3.5-flash-lite";
-        String endpoint = String.format("/models/%s:generateContent?key=%s", model, properties.getKey().trim());
+        String endpoint = String.format("/models/%s:generateContent", model);
 
         Map<String, Object> requestBody = buildRecommendationPayload(prompt, history, excludedTitles, targetLimit);
 
@@ -113,6 +113,7 @@ public class GeminiClientImpl implements GeminiClient {
             log.debug("Sending structured recommendation request to Gemini API (model={})", model);
             String rawJson = restClient.post()
                     .uri(endpoint)
+                    .header("x-goog-api-key", properties.getKey().trim())
                     .contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.APPLICATION_JSON)
                     .body(requestBody)
@@ -146,7 +147,7 @@ public class GeminiClientImpl implements GeminiClient {
         validateApiKey();
 
         String model = StringUtils.hasText(properties.getModel()) ? properties.getModel() : "gemini-3.5-flash-lite";
-        String endpoint = String.format("/models/%s:generateContent?key=%s", model, properties.getKey().trim());
+        String endpoint = String.format("/models/%s:generateContent", model);
 
         Map<String, Object> requestBody = Map.of(
                 "contents", List.of(
@@ -157,6 +158,7 @@ public class GeminiClientImpl implements GeminiClient {
         try {
             String rawJson = restClient.post()
                     .uri(endpoint)
+                    .header("x-goog-api-key", properties.getKey().trim())
                     .contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.APPLICATION_JSON)
                     .body(requestBody)

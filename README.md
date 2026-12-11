@@ -147,7 +147,7 @@ cp .env.example .env
 
 Open `.env` and insert your API keys:
 ```dotenv
-TMDB_API_KEY=your_tmdb_api_key_here
+TMDB_READ_ACCESS_TOKEN=your_tmdb_read_access_token_here
 GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
@@ -191,7 +191,7 @@ GRANT ALL PRIVILEGES ON DATABASE moviepicker TO moviepicker;
 cd backend
 
 # On Linux/macOS
-export TMDB_API_KEY="your_tmdb_api_key"
+export TMDB_READ_ACCESS_TOKEN="your_tmdb_read_access_token"
 export GEMINI_API_KEY="your_gemini_api_key"
 export SPRING_PROFILES_ACTIVE=prod
 export DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
@@ -200,7 +200,7 @@ export DB_PASSWORD="moviepicker_secret"
 ./mvnw spring-boot:run
 
 # On Windows (PowerShell)
-$env:TMDB_API_KEY="your_tmdb_api_key"
+$env:TMDB_READ_ACCESS_TOKEN="your_tmdb_read_access_token"
 $env:GEMINI_API_KEY="your_gemini_api_key"
 $env:SPRING_PROFILES_ACTIVE="prod"
 $env:DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
@@ -230,8 +230,7 @@ The following environment variables can be configured in `.env` or system enviro
 
 | Variable | Default Value | Description |
 |---|---|---|
-| `TMDB_API_KEY` | None | TMDB API v3 Key (Required for search and trending) |
-| `TMDB_READ_ACCESS_TOKEN` | None | TMDB API Read Access Token v4 (Optional alternative to API Key) |
+| `TMDB_READ_ACCESS_TOKEN` | None | TMDB API Read Access Token (Required for TMDB requests; sent in the Authorization header) |
 | `GEMINI_API_KEY` | None | Google Gemini AI Key (Required for AI Concierge) |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model name |
 | `POSTGRES_DB` | `moviepicker` | PostgreSQL database name |

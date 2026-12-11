@@ -133,8 +133,8 @@ public class TmdbClientImpl implements TmdbClient {
     }
 
     private UriBuilder applyAuthParams(UriBuilder uriBuilder) {
-        if (!StringUtils.hasText(properties.getAccessToken()) && StringUtils.hasText(properties.getKey())) {
-            uriBuilder.queryParam("api_key", properties.getKey());
+        if (!StringUtils.hasText(properties.getAccessToken())) {
+            throw new IllegalStateException("TMDB_READ_ACCESS_TOKEN must be configured for TMDB requests");
         }
         return uriBuilder;
     }

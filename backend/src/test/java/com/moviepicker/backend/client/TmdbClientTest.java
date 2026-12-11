@@ -72,31 +72,11 @@ public class TmdbClientTest {
     }
 
     @Test
-    public void testSearchMovies_FallbackToApiKeyWhenNoAccessToken() {
+    public void testSearchMovies_RequiresReadAccessToken() {
         properties.setAccessToken("");
-        properties.setKey("test_api_key");
-
-        RestClient.Builder builder = RestClient.builder();
-        mockServer = MockRestServiceServer.bindTo(builder).build();
-        tmdbClient = new TmdbClientImpl(builder, properties);
-
-        String jsonResponse = """
-                {
-                    "page": 1,
-                    "results": [],
-                    "total_pages": 0,
-                    "total_results": 0
-                }
-                """;
-
-        mockServer.expect(requestTo("https://api.themoviedb.org/3/search/movie?query=Avatar&page=1&include_adult=false&api_key=test_api_key"))
-                .andExpect(method(HttpMethod.GET))
-                .andRespond(withSuccess(jsonResponse, MediaType.APPLICATION_JSON));
-
-        TmdbSearchResponse response = tmdbClient.searchMovies("Avatar", 1);
-
-        assertThat(response).isNotNull();
-        mockServer.verify();
+        assertThatThrownBy(() -> tmdbClient.searchMovies("Avatar", 1))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("TMDB_READ_ACCESS_TOKEN");
     }
 
     @Test

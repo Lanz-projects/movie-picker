@@ -77,8 +77,9 @@ public class GeminiClientTest {
                 }
                 """, objectMapper.valueToTree(innerJson).toString());
 
-        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=test-api-key"))
+        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
                 .andExpect(method(HttpMethod.POST))
+                .andExpect(header("x-goog-api-key", "test-api-key"))
                 .andRespond(withSuccess(outerGeminiResponse, MediaType.APPLICATION_JSON));
 
         AiRawGeminiResult result = geminiClient.generateRecommendations("90s sci-fi with mind bending twists", null, null, 2);
@@ -126,8 +127,9 @@ public class GeminiClientTest {
                 }
                 """, objectMapper.valueToTree(innerJson).toString());
 
-        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=test-api-key"))
+        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
                 .andExpect(method(HttpMethod.POST))
+                .andExpect(header("x-goog-api-key", "test-api-key"))
                 .andRespond(withSuccess(outerGeminiResponse, MediaType.APPLICATION_JSON));
 
         List<AiChatMessage> history = List.of(
@@ -174,8 +176,9 @@ public class GeminiClientTest {
                 }
                 """, objectMapper.valueToTree(innerJson).toString());
 
-        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=test-api-key"))
+        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
                 .andExpect(method(HttpMethod.POST))
+                .andExpect(header("x-goog-api-key", "test-api-key"))
                 .andRespond(withSuccess(outerGeminiResponse, MediaType.APPLICATION_JSON));
 
         AiRawGeminiResult result = geminiClient.generateRecommendations("Write me python code", null, null, 4);
@@ -227,8 +230,9 @@ public class GeminiClientTest {
                 }
                 """, objectMapper.valueToTree(innerJson).toString());
 
-        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=test-api-key"))
+        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
                 .andExpect(method(HttpMethod.POST))
+                .andExpect(header("x-goog-api-key", "test-api-key"))
                 .andRespond(withSuccess(outerGeminiResponse, MediaType.APPLICATION_JSON));
 
         AiRawGeminiResult result = geminiClient.generateRecommendations("mind bending", null, null, 1);
@@ -257,8 +261,9 @@ public class GeminiClientTest {
                 }
                 """;
 
-        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=test-api-key"))
+        mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
                 .andExpect(method(HttpMethod.POST))
+                .andExpect(header("x-goog-api-key", "test-api-key"))
                 .andRespond(withSuccess(geminiResponse, MediaType.APPLICATION_JSON));
 
         String pingResult = geminiClient.testPing("ping");

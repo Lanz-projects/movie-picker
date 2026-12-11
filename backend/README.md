@@ -52,7 +52,7 @@ com.moviepicker.backend
 ### 1. Prerequisites
 - **JDK 17 or higher** installed and on `PATH`.
 - **PostgreSQL 16** running locally or via Docker on port `5432` when using the `prod` profile.
-- Valid API keys for **TMDB** and **Google Gemini AI**.
+- A TMDB Read Access Token and an API key for **Google Gemini AI**.
 
 ### 2. Environment Configuration
 The default `local` profile uses in-memory H2 when `DB_URL` is unset. To use PostgreSQL, activate the `prod` profile and set all three required database variables (the values below match the Docker Compose defaults):
@@ -64,7 +64,7 @@ export DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
 export DB_USER="moviepicker"
 export DB_PASSWORD="moviepicker_secret"
 export APP_ALLOWED_ORIGINS="http://localhost:3000,http://127.0.0.1:3000"
-export TMDB_API_KEY="your_tmdb_api_key"
+export TMDB_READ_ACCESS_TOKEN="your_tmdb_read_access_token"
 export GEMINI_API_KEY="your_gemini_api_key"
 
 # On Windows (PowerShell)
@@ -73,7 +73,7 @@ $env:DB_URL="jdbc:postgresql://localhost:5432/moviepicker"
 $env:DB_USER="moviepicker"
 $env:DB_PASSWORD="moviepicker_secret"
 $env:APP_ALLOWED_ORIGINS="http://localhost:3000,http://127.0.0.1:3000"
-$env:TMDB_API_KEY="your_tmdb_api_key"
+$env:TMDB_READ_ACCESS_TOKEN="your_tmdb_read_access_token"
 $env:GEMINI_API_KEY="your_gemini_api_key"
 ```
 

@@ -9,7 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import java.util.ArrayList;
 import java.util.List;
 
-// Opt in with -DrunLiveTmdbBenchmark=true and provide TMDB_API_KEY through the environment.
+// Opt in with -DrunLiveTmdbBenchmark=true and provide TMDB_READ_ACCESS_TOKEN through the environment.
 @EnabledIfSystemProperty(named = "runLiveTmdbBenchmark", matches = "true")
 @SpringBootTest
 public class MovieCacheBenchmarkTest {
